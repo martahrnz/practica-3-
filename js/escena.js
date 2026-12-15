@@ -290,6 +290,93 @@ function crearTexturaBaloncesto() {
   return tex;
 }
 
+function crearTexturaSueloMontana(maxAnisotropia) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 2048;
+  canvas.height = 1365;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+
+  // Base de pradera de montaña en tonos verdes ricos y naturales
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, '#2d7a31');
+  grad.addColorStop(0.5, '#3d943c');
+  grad.addColorStop(1, '#2f8034');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Manchas orgánicas de hierba alpina y musgo en distintos verdes
+  const tonos = [
+    'rgba(34, 102, 42, 0.34)',
+    'rgba(78, 168, 66, 0.32)',
+    'rgba(104, 194, 82, 0.25)',
+    'rgba(24, 82, 34, 0.28)',
+  ];
+  for (let i = 0; i < 65; i++) {
+    const rx = ((i * 313) % w);
+    const ry = ((i * 547) % h);
+    const rad = 110 + ((i * 71) % 160);
+    ctx.fillStyle = tonos[i % tonos.length];
+    ctx.beginPath();
+    ctx.ellipse(rx, ry, rad * 1.35, rad * 0.85, (i % 6) * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Sendero suave de montaña hacia la puerta norte en verde oliva/musgo claro
+  ctx.strokeStyle = 'rgba(130, 186, 94, 0.42)';
+  ctx.lineWidth = 175;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(w * 0.5, h * 0.92);
+  ctx.bezierCurveTo(w * 0.43, h * 0.68, w * 0.57, h * 0.36, w * 0.5, h * 0.04);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(156, 206, 114, 0.32)';
+  ctx.lineWidth = 96;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.5, h * 0.92);
+  ctx.bezierCurveTo(w * 0.43, h * 0.68, w * 0.57, h * 0.36, w * 0.5, h * 0.04);
+  ctx.stroke();
+
+  // Briznas, tréboles y piedrecitas de montaña
+  for (let i = 0; i < 7500; i++) {
+    const x = Math.random() * w;
+    const y = Math.random() * h;
+    ctx.fillStyle =
+      i % 5 === 0
+        ? 'rgba(182, 232, 134, 0.22)'
+        : i % 2 === 0
+          ? 'rgba(20, 72, 28, 0.16)'
+          : 'rgba(116, 198, 90, 0.14)';
+    ctx.fillRect(x, y, 4, 4);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropia;
+  return tex;
+}
+
+function crearTexturaPiedraMusgosa() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#5c7559';
+  ctx.fillRect(0, 0, 256, 128);
+
+  for (let i = 0; i < 40; i++) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(62, 126, 56, 0.5)' : 'rgba(120, 140, 118, 0.38)';
+    ctx.beginPath();
+    ctx.arc((i * 47) % 256, (i * 29) % 128, 10 + (i % 14), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function crearTexturaRed() {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -839,7 +926,7 @@ function construirCanasta(ladoX, colisionadores) {
   return grupo;
 }
 
-function construirEntornoColegio(grupoColegio, colisionadores) {
+function construirEntornoColegio(grupoColegio, grupoDecoradoColegio, colisionadores) {
   const { anchoCampo, largoCampo, mitadAncho, mitadLargo } = CONFIG.escenario;
 
   // Acera exterior del patio y jardín escolar
@@ -858,7 +945,7 @@ function construirEntornoColegio(grupoColegio, colisionadores) {
   );
   jardin.rotation.x = -Math.PI / 2;
   jardin.position.y = -0.05;
-  grupoColegio.add(jardin);
+  grupoDecoradoColegio.add(jardin);
 
   // Muro bajo de ladrillo con verja escolar rodeando el patio
   const matLadrillo = new THREE.MeshStandardMaterial({ color: 0xc97349, roughness: 0.85 });
@@ -923,11 +1010,11 @@ function construirEntornoColegio(grupoColegio, colisionadores) {
   bloqueNorte.position.set(0, 2.6, -18.2);
   bloqueNorte.castShadow = true;
   bloqueNorte.receiveShadow = true;
-  grupoColegio.add(bloqueNorte);
+  grupoDecoradoColegio.add(bloqueNorte);
 
   const tejadoNorte = new THREE.Mesh(new THREE.BoxGeometry(37.2, 0.9, 5.6), matTejado);
   tejadoNorte.position.set(0, 5.55, -18.2);
-  grupoColegio.add(tejadoNorte);
+  grupoDecoradoColegio.add(tejadoNorte);
 
   // Frontón del reloj encima de la salida del colegio
   const fronton = new THREE.Mesh(new THREE.BoxGeometry(6.2, 2.1, 5.0), matFachada);
@@ -942,7 +1029,7 @@ function construirEntornoColegio(grupoColegio, colisionadores) {
   aguja1.position.set(0, 6.35, -15.36);
   const aguja2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.06), matReja);
   aguja2.position.set(0.14, 6.2, -15.36);
-  grupoColegio.add(fronton, tejadoFronton, reloj, aguja1, aguja2);
+  grupoDecoradoColegio.add(fronton, tejadoFronton, reloj, aguja1, aguja2);
 
   // Ventanas de las aulas en la fachada norte
   for (let wx = -15; wx <= 15; wx += 4.2) {
@@ -952,7 +1039,7 @@ function construirEntornoColegio(grupoColegio, colisionadores) {
       marco.position.set(wx, wy, -15.75);
       const cristal = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.94, 0.18), matVentana);
       cristal.position.set(wx, wy, -15.73);
-      grupoColegio.add(marco, cristal);
+      grupoDecoradoColegio.add(marco, cristal);
     }
   }
 
@@ -962,14 +1049,14 @@ function construirEntornoColegio(grupoColegio, colisionadores) {
   bloqueOeste.castShadow = true;
   const tejadoOeste = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.85, 23), matTejado);
   tejadoOeste.position.set(-23.2, 5.15, -3.5);
-  grupoColegio.add(bloqueOeste, tejadoOeste);
+  grupoDecoradoColegio.add(bloqueOeste, tejadoOeste);
 
   for (let wz = -11; wz <= 4; wz += 4.5) {
     const marco = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.25, 1.8), matMarcoVent);
     marco.position.set(-20.85, 2.8, wz);
     const cristal = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.96, 1.48), matVentana);
     cristal.position.set(-20.83, 2.8, wz);
-    grupoColegio.add(marco, cristal);
+    grupoDecoradoColegio.add(marco, cristal);
   }
 
   // Bancos de patio en los laterales exteriores
@@ -985,7 +1072,7 @@ function construirEntornoColegio(grupoColegio, colisionadores) {
     pata2.position.set(1.05, 0.22, 0);
     banco.add(asiento, pata1, pata2);
     banco.position.set(bx, 0, mitadLargo + 2.2);
-    grupoColegio.add(banco);
+    grupoDecoradoColegio.add(banco);
   }
 
   // Árboles del patio escolar y nubes
@@ -1015,11 +1102,266 @@ function construirEntornoColegio(grupoColegio, colisionadores) {
     c2.position.set(0.75, 2.75, 0.2);
     arbol.add(tr, c1, c2);
     arbol.position.set(ax, 0, az);
-    grupoColegio.add(arbol);
+    grupoDecoradoColegio.add(arbol);
   }
 
-  grupoColegio.add(construirNube(-10, 13.5, -26, 1.2));
-  grupoColegio.add(construirNube(11, 14.0, -27, 1.35));
+  grupoDecoradoColegio.add(construirNube(-10, 13.5, -26, 1.2));
+  grupoDecoradoColegio.add(construirNube(11, 14.0, -27, 1.35));
+}
+
+function construirDecoradoExcursion(grupoExcursion, grupoDecoradoExcursion, colisionadoresExcursion) {
+  const { anchoCampo, largoCampo, mitadAncho, mitadLargo } = CONFIG.escenario;
+
+  // Pradera montañosa en tonos verdes más profundos y frescos rodeando la zona de excursión
+  const pradera = new THREE.Mesh(
+    new THREE.PlaneGeometry(200, 200),
+    new THREE.MeshStandardMaterial({ color: 0x2a732a, roughness: 0.95 })
+  );
+  pradera.rotation.x = -Math.PI / 2;
+  pradera.position.y = -0.04;
+  pradera.receiveShadow = true;
+  grupoDecoradoExcursion.add(pradera);
+
+  // Valla rústica de sendero de montaña con zócalo de roca musgosa verde (mismas dimensiones que el perímetro)
+  const matRocaBorde = new THREE.MeshStandardMaterial({ color: 0x457343, roughness: 0.9, flatShading: true });
+  const matMaderaBorde = new THREE.MeshStandardMaterial({ color: 0x7c4a26, roughness: 0.8 });
+
+  const crearBordeMontana = (w, d, x, z) => {
+    const tramo = new THREE.Group();
+    const zocalo = new THREE.Mesh(new THREE.BoxGeometry(w, 0.28, d), matRocaBorde);
+    zocalo.position.y = 0.14;
+    zocalo.castShadow = true;
+    zocalo.receiveShadow = true;
+
+    const esHorizontal = w >= d;
+    const largo = esHorizontal ? w : d;
+
+    const barraSup = new THREE.Mesh(
+      new THREE.BoxGeometry(esHorizontal ? w : 0.12, 0.1, esHorizontal ? 0.12 : d),
+      matMaderaBorde
+    );
+    barraSup.position.y = 0.88;
+    barraSup.castShadow = true;
+
+    const barraMed = new THREE.Mesh(
+      new THREE.BoxGeometry(esHorizontal ? w : 0.09, 0.08, esHorizontal ? 0.09 : d),
+      matMaderaBorde
+    );
+    barraMed.position.y = 0.52;
+
+    tramo.add(zocalo, barraSup, barraMed);
+
+    const numPostes = Math.max(2, Math.floor(largo / 2.2) + 1);
+    const posteGeo = new THREE.CylinderGeometry(0.08, 0.1, 0.96, 7);
+    for (let i = 0; i < numPostes; i++) {
+      const t = numPostes === 1 ? 0 : -largo / 2 + (largo * i) / (numPostes - 1);
+      const poste = new THREE.Mesh(posteGeo, matMaderaBorde);
+      poste.position.set(esHorizontal ? t : 0, 0.48, esHorizontal ? 0 : t);
+      poste.castShadow = true;
+      tramo.add(poste);
+    }
+
+    tramo.position.set(x, 0, z);
+    grupoExcursion.add(tramo);
+    colisionadoresExcursion.push({
+      minX: x - w / 2,
+      maxX: x + w / 2,
+      minZ: z - d / 2,
+      maxZ: z + d / 2,
+    });
+  };
+
+  const anchoPuerta = CONFIG.escenario.puerta.ancho + 1.2;
+  const tramoNorte = (anchoCampo - anchoPuerta) / 2;
+  crearBordeMontana(tramoNorte, 0.35, -mitadAncho + tramoNorte / 2, -mitadLargo - 0.45);
+  crearBordeMontana(tramoNorte, 0.35, mitadAncho - tramoNorte / 2, -mitadLargo - 0.45);
+  crearBordeMontana(anchoCampo, 0.35, 0, mitadLargo + 0.45);
+  crearBordeMontana(0.35, largoCampo, -mitadAncho - 0.45, 0);
+  crearBordeMontana(0.35, largoCampo, mitadAncho + 0.45, 0);
+
+  // Gama amplia de verdes naturales para cordillera y laderas
+  const tonosMontaña = [
+    0x14532d, // verde bosque intenso
+    0x1b6b33, // verde abeto oscuro
+    0x238239, // verde pino profundo
+    0x2f9942, // verde montaña medio
+    0x43ad4b, // verde ladera vivo
+    0x5bc258, // verde prado alto
+  ];
+  const matCimaVerde = new THREE.MeshStandardMaterial({
+    color: 0x74d162,
+    roughness: 0.85,
+    flatShading: true,
+  });
+
+  const crearMontaña = (x, z, radio, altura, colorHex, lados = 7, rotY = 0.2) => {
+    const grupoM = new THREE.Group();
+    const matM = new THREE.MeshStandardMaterial({
+      color: colorHex,
+      roughness: 0.88,
+      flatShading: true,
+    });
+    const cono = new THREE.Mesh(new THREE.ConeGeometry(radio, altura, lados), matM);
+    cono.position.y = altura / 2 - 0.1;
+    cono.rotation.y = rotY;
+    cono.castShadow = true;
+    cono.receiveShadow = true;
+    grupoM.add(cono);
+
+    // Cumbre en un verde más claro para marcar el relieve montañoso
+    const cima = new THREE.Mesh(
+      new THREE.ConeGeometry(radio * 0.38, altura * 0.35, lados),
+      matCimaVerde
+    );
+    cima.position.y = altura * 0.82 - 0.1;
+    cima.rotation.y = rotY;
+    grupoM.add(cima);
+
+    grupoM.position.set(x, 0, z);
+    grupoDecoradoExcursion.add(grupoM);
+  };
+
+  // Primera línea de montaña pegada al fondo norte (visible justo detrás de la puerta y muro norte)
+  crearMontaña(-18.5, -17.2, 4.4, 7.6, tonosMontaña[4], 7, 0.35);
+  crearMontaña(-11.5, -17.0, 4.5, 8.4, tonosMontaña[3], 8, 0.7);
+  crearMontaña(-5.2, -16.8, 4.1, 7.2, tonosMontaña[5], 7, 0.15);
+  crearMontaña(0, -17.8, 4.7, 9.2, tonosMontaña[2], 8, 0.5);
+  crearMontaña(5.6, -16.8, 4.1, 7.4, tonosMontaña[4], 7, 0.9);
+  crearMontaña(11.8, -17.2, 4.6, 8.6, tonosMontaña[3], 7, 0.25);
+  crearMontaña(18.5, -17.0, 4.4, 7.5, tonosMontaña[5], 8, 0.6);
+
+  // Segunda línea norte más alta y densa (sin huecos entre picos)
+  crearMontaña(-22.0, -23.0, 7.2, 13.5, tonosMontaña[1], 8, 0.2);
+  crearMontaña(-14.0, -23.5, 7.5, 15.0, tonosMontaña[0], 7, 0.65);
+  crearMontaña(-6.0, -24.0, 7.8, 16.2, tonosMontaña[2], 8, 0.1);
+  crearMontaña(2.5, -24.2, 8.0, 16.8, tonosMontaña[1], 7, 0.45);
+  crearMontaña(11.0, -23.5, 7.6, 15.2, tonosMontaña[0], 8, 0.8);
+  crearMontaña(19.5, -22.5, 7.2, 13.2, tonosMontaña[2], 7, 0.3);
+
+  // Cumbres lejanas de gran altura (horizonte norte-noroeste)
+  crearMontaña(-18.0, -31.0, 10.5, 20.5, tonosMontaña[0], 8, 0.4);
+  crearMontaña(-4.0, -32.0, 11.5, 22.0, tonosMontaña[1], 8, 0.75);
+  crearMontaña(10.5, -31.0, 10.8, 19.8, tonosMontaña[0], 7, 0.2);
+
+  // Primera línea de montaña pegada al lado oeste (visible desde el inicio en la parte izquierda)
+  crearMontaña(-22.8, -12.0, 4.2, 7.5, tonosMontaña[4], 7, 0.5);
+  crearMontaña(-22.6, -6.0, 4.3, 8.2, tonosMontaña[3], 8, 0.15);
+  crearMontaña(-22.8, 0.2, 4.2, 7.6, tonosMontaña[5], 7, 0.75);
+  crearMontaña(-22.6, 6.2, 4.3, 8.0, tonosMontaña[3], 8, 0.35);
+  crearMontaña(-22.4, 12.0, 4.0, 6.8, tonosMontaña[4], 7, 0.6);
+
+  // Segunda línea oeste más alta
+  crearMontaña(-28.8, -16.5, 7.4, 14.2, tonosMontaña[0], 8, 0.3);
+  crearMontaña(-29.2, -8.5, 7.8, 15.8, tonosMontaña[1], 7, 0.7);
+  crearMontaña(-29.0, -0.5, 7.6, 15.0, tonosMontaña[2], 8, 0.2);
+  crearMontaña(-28.8, 7.8, 7.2, 13.8, tonosMontaña[1], 7, 0.55);
+  crearMontaña(-27.8, 15.0, 6.4, 11.4, tonosMontaña[2], 7, 0.85);
+
+  // Colinas y estribaciones verdes bajas al pie de las montañas
+  const colinas = [
+    [-15.2, -14.2, 2.8, 0.55, tonosMontaña[5]],
+    [-8.5, -14.4, 2.9, 0.52, tonosMontaña[4]],
+    [8.5, -14.4, 2.9, 0.52, tonosMontaña[5]],
+    [15.2, -14.2, 2.8, 0.55, tonosMontaña[4]],
+    [-19.8, -9.2, 2.7, 0.5, tonosMontaña[5]],
+    [-19.8, -2.8, 2.8, 0.54, tonosMontaña[4]],
+    [-19.8, 3.6, 2.7, 0.5, tonosMontaña[5]],
+    [-19.8, 9.6, 2.6, 0.48, tonosMontaña[4]],
+    [21.6, -12.5, 3.4, 0.5, tonosMontaña[3]],
+    [22.0, -6.5, 3.2, 0.46, tonosMontaña[4]],
+  ];
+  for (const [cx, cz, cr, sy, col] of colinas) {
+    const loma = new THREE.Mesh(
+      new THREE.SphereGeometry(cr, 12, 9, 0, Math.PI * 2, 0, Math.PI * 0.55),
+      new THREE.MeshStandardMaterial({ color: col, roughness: 0.9, flatShading: true })
+    );
+    loma.scale.set(1.25, sy, 1.0);
+    loma.position.set(cx, -0.1, cz);
+    loma.receiveShadow = true;
+    grupoDecoradoExcursion.add(loma);
+  }
+
+  // Rocas musgosas verdes al pie de las laderas
+  const matRocaVerde = new THREE.MeshStandardMaterial({
+    color: 0x3b6e3a,
+    roughness: 0.92,
+    flatShading: true,
+  });
+  for (const [rx, rz, rs] of [
+    [-12.4, -13.7, 0.72],
+    [-4.2, -13.9, 0.65],
+    [4.4, -13.9, 0.68],
+    [12.6, -13.7, 0.74],
+    [-19.6, -6.2, 0.7],
+    [-19.6, 1.2, 0.65],
+    [-19.5, 7.6, 0.72],
+  ]) {
+    const roca = new THREE.Mesh(new THREE.DodecahedronGeometry(rs, 0), matRocaVerde);
+    roca.position.set(rx, rs * 0.35, rz);
+    roca.scale.set(1.3, 0.75, 1.0);
+    roca.rotation.y = rx * 0.4;
+    roca.castShadow = true;
+    grupoDecoradoExcursion.add(roca);
+  }
+
+  // Pinos de montaña en tonos verdes variados rodeando todo el borde del patio
+  const matTroncoPino = new THREE.MeshStandardMaterial({ color: 0x5c3a1e, roughness: 0.9 });
+  const matsPino = [
+    new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.82 }),
+    new THREE.MeshStandardMaterial({ color: 0x1b6e32, roughness: 0.82 }),
+    new THREE.MeshStandardMaterial({ color: 0x2a8a3d, roughness: 0.82 }),
+    new THREE.MeshStandardMaterial({ color: 0x45a849, roughness: 0.82 }),
+  ];
+
+  const posPinos = [
+    [-17.2, -13.9, 1.05, 0],
+    [-13.8, -14.2, 0.9, 2],
+    [-9.6, -14.0, 1.15, 1],
+    [-5.8, -14.2, 0.95, 3],
+    [5.8, -14.2, 0.98, 2],
+    [9.8, -14.0, 1.15, 0],
+    [13.8, -14.2, 0.92, 3],
+    [17.4, -13.9, 1.08, 1],
+    [-19.8, -11.4, 1.05, 1],
+    [-20.1, -7.8, 1.18, 0],
+    [-19.8, -4.0, 0.94, 3],
+    [-20.1, 0.0, 1.15, 2],
+    [-19.8, 4.2, 1.0, 0],
+    [-20.0, 8.2, 1.12, 3],
+    [-19.7, 11.8, 0.95, 1],
+    [20.2, -11.2, 0.98, 2],
+    [20.4, -6.5, 0.92, 1],
+  ];
+
+  for (const [px, pz, esc, idxMat] of posPinos) {
+    const pino = new THREE.Group();
+    const matCopa = matsPino[idxMat % matsPino.length];
+
+    const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 1.4, 8), matTroncoPino);
+    tronco.position.y = 0.7;
+    tronco.castShadow = true;
+
+    const capa1 = new THREE.Mesh(new THREE.ConeGeometry(1.35, 1.85, 8), matCopa);
+    capa1.position.y = 1.95;
+    capa1.castShadow = true;
+
+    const capa2 = new THREE.Mesh(new THREE.ConeGeometry(1.02, 1.55, 8), matCopa);
+    capa2.position.y = 2.95;
+    capa2.castShadow = true;
+
+    const capa3 = new THREE.Mesh(new THREE.ConeGeometry(0.68, 1.2, 8), matCopa);
+    capa3.position.y = 3.8;
+    capa3.castShadow = true;
+
+    pino.add(tronco, capa1, capa2, capa3);
+    pino.position.set(px, 0, pz);
+    pino.scale.setScalar(esc);
+    grupoDecoradoExcursion.add(pino);
+  }
+
+  grupoDecoradoExcursion.add(construirNube(-10, 13.5, -22, 1.15));
+  grupoDecoradoExcursion.add(construirNube(8, 14.2, -23, 1.25));
+  grupoDecoradoExcursion.add(construirNube(-24, 12.8, -4, 1.1));
 }
 
 export function crearEscena(contenedor) {
@@ -1083,11 +1425,23 @@ export function crearEscena(contenedor) {
   luzContra.position.set(-16, 12, -18);
   scene.add(luzContra);
 
-  // Contenedores por escenario (Nivel 1: Día del Deporte | Nivel 2: Día de Colegio)
+  // Contenedores por escenario (Nivel 1: Deporte | Nivel 2: Colegio | Nivel 3: Excursión)
   const grupoDeporte = new THREE.Group();
   const grupoColegio = new THREE.Group();
+  const grupoDecoradoColegio = new THREE.Group();
+  const grupoExcursion = new THREE.Group();
+  const grupoDecoradoExcursion = new THREE.Group();
   grupoColegio.visible = false;
-  scene.add(grupoDeporte, grupoColegio);
+  grupoDecoradoColegio.visible = false;
+  grupoExcursion.visible = false;
+  grupoDecoradoExcursion.visible = false;
+  scene.add(
+    grupoDeporte,
+    grupoColegio,
+    grupoDecoradoColegio,
+    grupoExcursion,
+    grupoDecoradoExcursion
+  );
 
   // --- Escenario 1: Día del Deporte ---
   const maxAnisotropia = renderer.capabilities.getMaxAnisotropy();
@@ -1164,7 +1518,7 @@ export function crearEscena(contenedor) {
   const colisionadoresColegio = [];
   grupoColegio.add(construirCanasta(-CONFIG.escenario.mitadAncho, colisionadoresColegio));
   grupoColegio.add(construirCanasta(CONFIG.escenario.mitadAncho, colisionadoresColegio));
-  construirEntornoColegio(grupoColegio, colisionadoresColegio);
+  construirEntornoColegio(grupoColegio, grupoDecoradoColegio, colisionadoresColegio);
 
   const matBaloncesto = new THREE.MeshStandardMaterial({
     map: crearTexturaBaloncesto(),
@@ -1190,6 +1544,50 @@ export function crearEscena(contenedor) {
     grupoBalon.add(esfera, sombra);
     grupoColegio.add(grupoBalon);
     pelotasColegio.push({ grupo: grupoBalon, esfera, radio: radioBalon });
+  }
+
+  // --- Escenario 3: Día de Excursión (montaña en tonos verdes) ---
+  const texturaSueloMontana = crearTexturaSueloMontana(maxAnisotropia);
+  const sueloMontana = new THREE.Mesh(
+    new THREE.PlaneGeometry(CONFIG.escenario.anchoCampo + 3.2, CONFIG.escenario.largoCampo + 2.4),
+    new THREE.MeshStandardMaterial({
+      map: texturaSueloMontana,
+      roughness: 0.92,
+      metalness: 0.01,
+    })
+  );
+  sueloMontana.rotation.x = -Math.PI / 2;
+  sueloMontana.position.y = 0;
+  sueloMontana.receiveShadow = true;
+  grupoExcursion.add(sueloMontana);
+
+  const colisionadoresExcursion = [];
+  construirDecoradoExcursion(grupoExcursion, grupoDecoradoExcursion, colisionadoresExcursion);
+
+  const matPiedraMusgosa = new THREE.MeshStandardMaterial({
+    map: crearTexturaPiedraMusgosa(),
+    roughness: 0.85,
+    metalness: 0.02,
+  });
+  const pelotasExcursion = [];
+  for (const pos of CONFIG.escenario.pelotas) {
+    const grupoPiedra = new THREE.Group();
+    grupoPiedra.position.set(pos.x, 0, pos.z);
+
+    const esfera = new THREE.Mesh(new THREE.SphereGeometry(radioBalon, 16, 12), matPiedraMusgosa);
+    esfera.position.y = radioBalon;
+    esfera.castShadow = true;
+
+    const sombra = new THREE.Mesh(
+      new THREE.PlaneGeometry(radioBalon * 2.2, radioBalon * 2.2),
+      new THREE.MeshBasicMaterial({ map: texturaSombra, transparent: true, depthWrite: false, opacity: 0.75 })
+    );
+    sombra.rotation.x = -Math.PI / 2;
+    sombra.position.y = 0.02;
+
+    grupoPiedra.add(esfera, sombra);
+    grupoExcursion.add(grupoPiedra);
+    pelotasExcursion.push({ grupo: grupoPiedra, esfera, radio: radioBalon });
   }
 
   // --- Plataformas del Nivel 3: Día de Excursión (sobre el patio de colegio) ---
@@ -1244,16 +1642,31 @@ export function crearEscena(contenedor) {
   let plataformasActivas = [];
 
   function establecerEscenario(tipo) {
-    const esPatio = tipo === 'colegio' || tipo === 'excursion';
+    const esColegio = tipo === 'colegio';
     const esExcursion = tipo === 'excursion';
-    grupoDeporte.visible = !esPatio;
-    grupoColegio.visible = esPatio;
+    const esDeporte = !esColegio && !esExcursion;
+    grupoDeporte.visible = esDeporte;
+    grupoColegio.visible = esColegio;
+    grupoDecoradoColegio.visible = esColegio;
+    grupoExcursion.visible = esExcursion;
+    grupoDecoradoExcursion.visible = esExcursion;
     grupoPlataformasExcursion.visible = esExcursion;
-    colisionadoresActivos = esPatio ? colisionadoresColegio : colisionadoresDeporte;
-    pelotasActivas = esPatio ? pelotasColegio : pelotasDeporte;
+    colisionadoresActivos = esExcursion
+      ? colisionadoresExcursion
+      : esColegio
+        ? colisionadoresColegio
+        : colisionadoresDeporte;
+    pelotasActivas = esExcursion
+      ? pelotasExcursion
+      : esColegio
+        ? pelotasColegio
+        : pelotasDeporte;
     plataformasActivas = esExcursion ? plataformasExcursion : [];
 
-    if (esPatio) {
+    if (esExcursion) {
+      scene.background.setHex(0xa8dec0);
+      scene.fog.color.setHex(0xbde6c5);
+    } else if (esColegio) {
       scene.background.setHex(0xc7ecfc);
       scene.fog.color.setHex(0xe8f4ee);
     } else {
