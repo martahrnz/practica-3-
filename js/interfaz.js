@@ -1,11 +1,14 @@
 import { CONFIG } from './config.js';
 
-export function crearInterfaz(onReintentar) {
+export function crearInterfaz(alReiniciar, alSiguienteNivel) {
   const vidaTexto = document.getElementById('vida-texto');
   const vidaBarra = document.getElementById('vida-barra');
   const vidaProgress = document.getElementById('vida-progressbar');
   const puertaEstado = document.getElementById('puerta-estado');
   const avisoFlotante = document.getElementById('aviso-flotante');
+  const subtituloSala = document.getElementById('subtitulo-sala');
+  const listaObjetivos = document.getElementById('lista-objetivos');
+  const textoControles = document.getElementById('texto-controles');
 
   const pantallaFinal = document.getElementById('pantalla-final');
   const finalEtiqueta = document.getElementById('final-etiqueta');
@@ -13,24 +16,57 @@ export function crearInterfaz(onReintentar) {
   const finalDetalle = document.getElementById('final-detalle');
   const botonReintentar = document.getElementById('boton-reintentar');
 
-  const cuentas = {
-    agua: document.getElementById('cuenta-agua'),
-    pollo: document.getElementById('cuenta-pollo'),
-    refresco: document.getElementById('cuenta-refresco'),
-    pan: document.getElementById('cuenta-pan'),
-  };
-
-  const filas = {
-    agua: document.querySelector('[data-tipo="agua"]'),
-    pollo: document.querySelector('[data-tipo="pollo"]'),
-    refresco: document.querySelector('[data-tipo="refresco"]'),
-    pan: document.querySelector('[data-tipo="pan"]'),
-  };
-
+  let nivelActivo = CONFIG.niveles.deporte;
+  let cuentas = {};
+  let filas = {};
+  let accionBotonFinal = 'reiniciar';
   let temporizadorAviso = 0;
 
+  function configurarNivel(nivelConfig) {
+    nivelActivo = nivelConfig;
+    subtituloSala.textContent = nivelConfig.nombre;
+    textoControles.textContent = nivelConfig.hudInferior;
+
+    const entradas = Object.entries(nivelConfig.objetivo);
+    listaObjetivos.style.setProperty('--num-objetivos', String(entradas.length));
+    listaObjetivos.innerHTML = '';
+    cuentas = {};
+    filas = {};
+
+    for (const [tipo, meta] of entradas) {
+      const li = document.createElement('li');
+      li.className = 'item-objetivo';
+      li.dataset.tipo = tipo;
+
+      const icono = document.createElement('span');
+      icono.className = `item-icono icono-${tipo}`;
+      icono.setAttribute('aria-hidden', 'true');
+
+      const nombre = document.createElement('span');
+      nombre.className = 'item-nombre';
+      nombre.textContent = nivelConfig.etiquetas[tipo] || tipo;
+
+      const cuenta = document.createElement('span');
+      cuenta.className = 'item-cuenta';
+      cuenta.id = `cuenta-${tipo}`;
+      cuenta.textContent = `0/${meta}`;
+
+      li.append(icono, nombre, cuenta);
+      listaObjetivos.appendChild(li);
+
+      cuentas[tipo] = cuenta;
+      filas[tipo] = li;
+    }
+  }
+
+  configurarNivel(CONFIG.niveles.deporte);
+
   botonReintentar.addEventListener('click', () => {
-    onReintentar?.();
+    if (accionBotonFinal === 'siguiente') {
+      alSiguienteNivel?.();
+    } else {
+      alReiniciar?.();
+    }
   });
 
   function actualizarVida(vida, vidaMaxima) {
@@ -48,13 +84,17 @@ export function crearInterfaz(onReintentar) {
   }
 
   function actualizarObjetivos(recolectados, puertaAbierta) {
-    for (const [tipo, meta] of Object.entries(CONFIG.objetivo)) {
+    for (const [tipo, meta] of Object.entries(nivelActivo.objetivo)) {
       const actual = Math.min(meta, recolectados[tipo] || 0);
-      cuentas[tipo].textContent = `${actual}/${meta}`;
-      if (actual >= meta) {
-        filas[tipo].classList.add('completo');
-      } else {
-        filas[tipo].classList.remove('completo');
+      if (cuentas[tipo]) {
+        cuentas[tipo].textContent = `${actual}/${meta}`;
+      }
+      if (filas[tipo]) {
+        if (actual >= meta) {
+          filas[tipo].classList.add('completo');
+        } else {
+          filas[tipo].classList.remove('completo');
+        }
       }
     }
 
@@ -86,20 +126,22 @@ export function crearInterfaz(onReintentar) {
     }
   }
 
-  function mostrarVictoria() {
-    finalEtiqueta.textContent = 'Puerta desbloqueada';
-    finalTitulo.textContent = CONFIG.mensajes.victoria;
+  function mostrarVictoria(nivelConfig = nivelActivo, tieneSiguiente = false) {
+    accionBotonFinal = tieneSiguiente ? 'siguiente' : 'reiniciar';
+    finalEtiqueta.textContent = tieneSiguiente ? 'Puerta desbloqueada' : '¡Aventura completada!';
+    finalTitulo.textContent = nivelConfig.mensajeVictoria;
     finalTitulo.className = 'modal-titulo victoria';
-    finalDetalle.textContent = 'Reuniste todas las provisiones y cruzaste la meta del estadio.';
-    botonReintentar.textContent = 'Volver a jugar';
+    finalDetalle.textContent = nivelConfig.detalleVictoria;
+    botonReintentar.textContent = nivelConfig.textoBotonVictoria;
     pantallaFinal.classList.remove('oculto');
   }
 
-  function mostrarDerrota() {
-    finalEtiqueta.textContent = 'Fin de la partida';
+  function mostrarDerrota(nivelConfig = nivelActivo) {
+    accionBotonFinal = 'reiniciar';
+    finalEtiqueta.textContent = `Fin de la partida · ${nivelConfig.nombre}`;
     finalTitulo.textContent = CONFIG.mensajes.derrota;
     finalTitulo.className = 'modal-titulo derrota';
-    finalDetalle.textContent = 'Tu vida llegó a 0 en el campo de fútbol.';
+    finalDetalle.textContent = 'Tu vida llegó a 0.';
     botonReintentar.textContent = 'Reintentar';
     pantallaFinal.classList.remove('oculto');
   }
@@ -109,6 +151,7 @@ export function crearInterfaz(onReintentar) {
   }
 
   return {
+    configurarNivel,
     actualizarVida,
     actualizarObjetivos,
     mostrarAviso,

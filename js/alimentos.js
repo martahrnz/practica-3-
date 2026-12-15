@@ -152,9 +152,170 @@ function crearMallaAlimento(tipo, texturaSombra) {
       grano.position.set(sx, sy, sz);
       cuerpo.add(grano);
     }
+  } else if (tipo === 'legumbre') {
+    const matCuenco = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.55 });
+    const matBorde = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.4 });
+    const matCaldo = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.5 });
+    const matGrano1 = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.45 });
+    const matGrano2 = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.55 });
+    const matGuisante = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.4 });
+
+    const cuenco = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.16, 0.22, 16), matCuenco);
+    cuenco.position.y = 0.16;
+    cuenco.castShadow = true;
+    const borde = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.025, 8, 18), matBorde);
+    borde.rotation.x = Math.PI / 2;
+    borde.position.y = 0.27;
+    const caldo = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.04, 16), matCaldo);
+    caldo.position.y = 0.245;
+    cuerpo.add(cuenco, borde, caldo);
+
+    const granos = [
+      [0, 0.28, 0, matGrano1],
+      [0.09, 0.28, 0.06, matGrano2],
+      [-0.09, 0.28, 0.05, matGuisante],
+      [0.04, 0.28, -0.1, matGrano1],
+      [-0.08, 0.28, -0.08, matGrano2],
+      [0.14, 0.27, -0.04, matGuisante],
+      [-0.14, 0.27, -0.01, matGrano1],
+      [0.02, 0.31, 0.03, matGrano2],
+      [-0.04, 0.3, -0.03, matGrano1],
+    ];
+    for (const [gx, gy, gz, mat] of granos) {
+      const grano = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), mat);
+      grano.position.set(gx, gy, gz);
+      cuerpo.add(grano);
+    }
+  } else if (tipo === 'zanahoria') {
+    const matZanahoria = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.45 });
+    const matHoja = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.55 });
+
+    const raizGrupo = new THREE.Group();
+    raizGrupo.position.y = 0.32;
+    raizGrupo.rotation.z = -0.32;
+
+    const cono = new THREE.Mesh(new THREE.ConeGeometry(0.145, 0.56, 14), matZanahoria);
+    cono.rotation.x = Math.PI;
+    cono.castShadow = true;
+    raizGrupo.add(cono);
+
+    for (const [ox, rot] of [
+      [-0.05, -0.28],
+      [0, 0],
+      [0.05, 0.28],
+    ]) {
+      const hoja = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.16, 4, 6), matHoja);
+      hoja.position.set(ox, 0.35, 0);
+      hoja.rotation.z = rot;
+      raizGrupo.add(hoja);
+    }
+    cuerpo.add(raizGrupo);
+  } else if (tipo === 'manzana') {
+    const matManzana = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.24 });
+    const matTallo = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.65 });
+    const matHoja = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.45 });
+
+    const fruta = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 14), matManzana);
+    fruta.scale.set(1.06, 0.9, 1.06);
+    fruta.position.y = 0.26;
+    fruta.castShadow = true;
+
+    const tallo = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.14, 8), matTallo);
+    tallo.position.set(0, 0.48, 0);
+    tallo.rotation.z = 0.16;
+
+    const hoja = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), matHoja);
+    hoja.scale.set(1.3, 0.25, 0.7);
+    hoja.position.set(0.09, 0.5, 0);
+    hoja.rotation.z = 0.45;
+
+    cuerpo.add(fruta, tallo, hoja);
+  } else if (tipo === 'galletas') {
+    const matGalleta = new THREE.MeshStandardMaterial({ color: 0xd99b4e, roughness: 0.72 });
+    const matChispas = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.5 });
+
+    const discos = [
+      [0, 0.14, 0, 0.05],
+      [0.06, 0.25, -0.04, -0.18],
+      [-0.05, 0.36, 0.05, 0.22],
+    ];
+    for (const [gx, gy, gz, rotZ] of discos) {
+      const galleta = new THREE.Group();
+      const masa = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.25, 0.08, 14), matGalleta);
+      masa.castShadow = true;
+      galleta.add(masa);
+
+      for (const [cx, cz] of [
+        [0.08, 0.07],
+        [-0.09, 0.05],
+        [0.02, -0.1],
+        [-0.06, -0.08],
+      ]) {
+        const chispa = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), matChispas);
+        chispa.position.set(cx, 0.04, cz);
+        galleta.add(chispa);
+      }
+
+      galleta.position.set(gx, gy, gz);
+      galleta.rotation.z = rotZ;
+      cuerpo.add(galleta);
+    }
+  } else if (tipo === 'bocadillo') {
+    const matPan = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.68 });
+    const matJamon = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.55 });
+    const matQueso = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.42 });
+    const matLechuga = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.55 });
+
+    const panInf = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.34, 6, 12), matPan);
+    panInf.rotation.z = Math.PI / 2;
+    panInf.scale.set(1, 1, 0.62);
+    panInf.position.y = 0.17;
+    panInf.castShadow = true;
+
+    const jamon = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.04, 0.26), matJamon);
+    jamon.position.set(0, 0.23, 0.02);
+
+    const queso = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.035, 0.28), matQueso);
+    queso.position.set(0, 0.26, -0.01);
+    queso.rotation.y = 0.08;
+
+    const lechuga = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.04, 0.27), matLechuga);
+    lechuga.position.set(0, 0.29, 0.02);
+
+    const panSup = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.34, 6, 12), matPan);
+    panSup.rotation.z = Math.PI / 2;
+    panSup.scale.set(1, 1, 0.65);
+    panSup.position.y = 0.35;
+    panSup.castShadow = true;
+
+    cuerpo.add(panInf, jamon, queso, lechuga, panSup);
+  } else if (tipo === 'platano') {
+    const matPlatano = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.38 });
+    const matPunta = new THREE.MeshStandardMaterial({ color: 0x713f12, roughness: 0.7 });
+
+    const curva = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.26, 0.42, 0),
+      new THREE.Vector3(-0.1, 0.22, 0),
+      new THREE.Vector3(0.1, 0.21, 0),
+      new THREE.Vector3(0.28, 0.38, 0),
+    ]);
+    const cuerpoPlatano = new THREE.Mesh(new THREE.TubeGeometry(curva, 14, 0.075, 10, false), matPlatano);
+    cuerpoPlatano.castShadow = true;
+
+    const puntaIzq = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.045, 0.08, 8), matPunta);
+    puntaIzq.position.set(-0.28, 0.45, 0);
+    puntaIzq.rotation.z = 0.7;
+
+    const puntaDer = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), matPunta);
+    puntaDer.position.set(0.29, 0.4, 0);
+
+    cuerpo.add(cuerpoPlatano, puntaIzq, puntaDer);
   }
 
-  const esPeligro = tipo === 'chocolate' || tipo === 'yogur' || tipo === 'hamburguesa';
+  const esPeligro =
+    typeof arguments[2] === 'boolean'
+      ? arguments[2]
+      : tipo === 'chocolate' || tipo === 'yogur' || tipo === 'hamburguesa';
 
   const sombra = new THREE.Mesh(
     new THREE.PlaneGeometry(1.1, 1.1),
@@ -198,8 +359,16 @@ export function crearSistemaAlimentos(scene, texturaSombra) {
     pollo: 0,
     refresco: 0,
     pan: 0,
+    yogur: 0,
+    legumbre: 0,
+    zanahoria: 0,
+    manzana: 0,
+    galletas: 0,
+    bocadillo: 0,
+    platano: 0,
   };
 
+  let nivelActualId = 'deporte';
   let excesosRefresco = 0;
   let excesosConsumoBarra = 0;
   let temporizadorCaida = 1.2;
@@ -209,6 +378,8 @@ export function crearSistemaAlimentos(scene, texturaSombra) {
   let refrescosLanzados = 0;
   let temporizadorExtra = CONFIG.alimentos.consumoBarra.extrasPrimerRetraso;
   let extrasLanzados = 0;
+  let tipoRachaColegio = 'agua';
+  let restantesRachaColegio = 0;
   let tiempoTotal = 0;
 
   function limpiarLista(lista) {
@@ -218,7 +389,8 @@ export function crearSistemaAlimentos(scene, texturaSombra) {
     lista.length = 0;
   }
 
-  function reiniciar() {
+  function reiniciar(nivelId = nivelActualId) {
+    nivelActualId = CONFIG.niveles[nivelId] ? nivelId : 'deporte';
     limpiarLista(recolectables);
     limpiarLista(peligros);
     limpiarLista(hamburguesas);
@@ -230,34 +402,81 @@ export function crearSistemaAlimentos(scene, texturaSombra) {
     }
     excesosRefresco = 0;
     excesosConsumoBarra = 0;
-    temporizadorCaida = 1.2;
-    temporizadorHamburguesa = CONFIG.alimentos.hamburguesas.primerRetraso;
-    hamburguesasLanzadas = 0;
-    temporizadorRefresco = CONFIG.alimentos.refrescos.primerRetraso;
-    refrescosLanzados = 0;
-    temporizadorExtra = CONFIG.alimentos.consumoBarra.extrasPrimerRetraso;
-    extrasLanzados = 0;
 
-    for (const def of CONFIG.alimentos.aparicionesIniciales) {
-      const malla = crearMallaAlimento(def.tipo, texturaSombra);
-      malla.grupo.position.set(def.x, 0, def.z);
-      scene.add(malla.grupo);
-      recolectables.push({
-        tipo: def.tipo,
-        x: def.x,
-        z: def.z,
-        radio: CONFIG.alimentos.radioRecoleccion,
-        activo: true,
-        malla,
-      });
+    if (nivelActualId === 'colegio') {
+      const cfgCol = CONFIG.niveles.colegio.alimentos;
+      temporizadorCaida = 0.7;
+      temporizadorHamburguesa = 9999;
+      hamburguesasLanzadas = CONFIG.alimentos.hamburguesas.cantidad;
+      temporizadorRefresco = 9999;
+      refrescosLanzados = CONFIG.alimentos.refrescos.cantidad;
+      temporizadorExtra = cfgCol.primerRetrasoBarra;
+      extrasLanzados = 0;
+      tipoRachaColegio = 'agua';
+      restantesRachaColegio = 0;
+    } else if (nivelActualId === 'excursion') {
+      const cfgExc = CONFIG.niveles.excursion.alimentos;
+      temporizadorCaida = 1.0;
+      temporizadorHamburguesa = 9999;
+      hamburguesasLanzadas = CONFIG.alimentos.hamburguesas.cantidad;
+      temporizadorRefresco = 9999;
+      refrescosLanzados = CONFIG.alimentos.refrescos.cantidad;
+      temporizadorExtra = cfgExc.primerRetrasoBarra;
+      extrasLanzados = 0;
+
+      for (const def of cfgExc.aparicionesIniciales) {
+        const yBase = def.y || 0;
+        const malla = crearMallaAlimento(def.tipo, texturaSombra, false);
+        malla.grupo.position.set(def.x, yBase, def.z);
+        scene.add(malla.grupo);
+        recolectables.push({
+          tipo: def.tipo,
+          x: def.x,
+          y: yBase,
+          z: def.z,
+          radio: CONFIG.alimentos.radioRecoleccion,
+          activo: true,
+          malla,
+        });
+      }
+    } else {
+      temporizadorCaida = 1.2;
+      temporizadorHamburguesa = CONFIG.alimentos.hamburguesas.primerRetraso;
+      hamburguesasLanzadas = 0;
+      temporizadorRefresco = CONFIG.alimentos.refrescos.primerRetraso;
+      refrescosLanzados = 0;
+      temporizadorExtra = CONFIG.alimentos.consumoBarra.extrasPrimerRetraso;
+      extrasLanzados = 0;
+
+      for (const def of CONFIG.alimentos.aparicionesIniciales) {
+        const yBase = def.y || 0;
+        const malla = crearMallaAlimento(def.tipo, texturaSombra, false);
+        malla.grupo.position.set(def.x, yBase, def.z);
+        scene.add(malla.grupo);
+        recolectables.push({
+          tipo: def.tipo,
+          x: def.x,
+          y: yBase,
+          z: def.z,
+          radio: CONFIG.alimentos.radioRecoleccion,
+          activo: true,
+          malla,
+        });
+      }
     }
   }
 
-  reiniciar();
+  reiniciar('deporte');
 
-  function generarPeligroDesdeCielo(jugadorPos) {
-    if (peligros.length >= CONFIG.alimentos.maxPeligrosActivos) return;
-    const tipos = CONFIG.alimentos.tiposPeligro;
+  function generarPeligroDesdeCielo(jugadorPos, obtenerAlturaPlataforma = null) {
+    const cfgNivel =
+      nivelActualId === 'colegio'
+        ? CONFIG.niveles.colegio.alimentos
+        : nivelActualId === 'excursion'
+          ? CONFIG.niveles.excursion.alimentos
+          : CONFIG.alimentos;
+    if (peligros.length >= cfgNivel.maxPeligrosActivos) return;
+    const tipos = cfgNivel.tiposPeligro;
     const tipo = tipos[Math.floor(Math.random() * tipos.length)];
 
     // Elige una posición dentro del campo, cerca de la zona del jugador pero sin caer encima instantáneamente
@@ -279,8 +498,11 @@ export function crearSistemaAlimentos(scene, texturaSombra) {
       if (Math.hypot(x - jugadorPos.x, z - jugadorPos.z) > 1.8) break;
     }
 
-    const malla = crearMallaAlimento(tipo, texturaSombra);
+    const sueloY = obtenerAlturaPlataforma ? obtenerAlturaPlataforma(x, z) : 0;
+    const malla = crearMallaAlimento(tipo, texturaSombra, true);
     malla.grupo.position.set(x, 0, z);
+    malla.sombra.position.y = sueloY + 0.02;
+    malla.anillo.position.y = sueloY + 0.03;
     malla.cuerpo.position.y = CONFIG.alimentos.alturaCaidaInicial;
     scene.add(malla.grupo);
 
@@ -288,6 +510,7 @@ export function crearSistemaAlimentos(scene, texturaSombra) {
       tipo,
       x,
       z,
+      sueloY,
       altura: CONFIG.alimentos.alturaCaidaInicial,
       enSuelo: false,
       tiempoEnSuelo: 0,
@@ -368,7 +591,7 @@ export function crearSistemaAlimentos(scene, texturaSombra) {
     });
   }
 
-  function generarExtraBarraDesdeCielo(tipo, jugadorPos) {
+  function generarExtraBarraDesdeCielo(tipo, jugadorPos, obtenerAlturaPlataforma = null) {
     let x = 0;
     let z = 0;
     for (let intento = 0; intento < 8; intento++) {
@@ -387,8 +610,11 @@ export function crearSistemaAlimentos(scene, texturaSombra) {
       if (Math.hypot(x - jugadorPos.x, z - jugadorPos.z) > 1.8) break;
     }
 
-    const malla = crearMallaAlimento(tipo, texturaSombra);
+    const sueloY = obtenerAlturaPlataforma ? obtenerAlturaPlataforma(x, z) : 0;
+    const malla = crearMallaAlimento(tipo, texturaSombra, false);
     malla.grupo.position.set(x, 0, z);
+    malla.sombra.position.y = sueloY + 0.02;
+    malla.anillo.position.y = sueloY + 0.03;
     malla.cuerpo.position.y = CONFIG.alimentos.alturaCaidaInicial;
     scene.add(malla.grupo);
 
@@ -396,16 +622,47 @@ export function crearSistemaAlimentos(scene, texturaSombra) {
       tipo,
       x,
       z,
+      sueloY,
       altura: CONFIG.alimentos.alturaCaidaInicial,
       enSuelo: false,
+      tiempoEnSuelo: 0,
       usado: false,
       radio: CONFIG.alimentos.radioRecoleccion,
       malla,
     });
   }
 
+  function elegirSiguienteTipoColegio() {
+    const cfgCol = CONFIG.niveles.colegio.alimentos;
+    if (extrasLanzados < cfgCol.secuenciaInicial.length) {
+      const t = cfgCol.secuenciaInicial[extrasLanzados];
+      extrasLanzados += 1;
+      return t;
+    }
+    if (restantesRachaColegio <= 0) {
+      const objetivos = Object.keys(CONFIG.niveles.colegio.objetivo);
+      const faltantes = objetivos.filter(
+        (k) => recolectados[k] < CONFIG.niveles.colegio.objetivo[k]
+      );
+      const piscina = faltantes.length > 0 && Math.random() < 0.65 ? faltantes : objetivos;
+      tipoRachaColegio = piscina[Math.floor(Math.random() * piscina.length)];
+      restantesRachaColegio = cfgCol.repeticionesPorRacha;
+    }
+    restantesRachaColegio -= 1;
+    return tipoRachaColegio;
+  }
+
+  function elegirSiguienteTipoExcursion() {
+    const objetivos = Object.keys(CONFIG.niveles.excursion.objetivo);
+    const faltantes = objetivos.filter(
+      (k) => recolectados[k] < CONFIG.niveles.excursion.objetivo[k]
+    );
+    const piscina = faltantes.length > 0 && Math.random() < 0.6 ? faltantes : CONFIG.niveles.excursion.alimentos.extrasTipos;
+    return piscina[Math.floor(Math.random() * piscina.length)];
+  }
+
   function procesarConsumoBarra(tipo, jugador, callbacks) {
-    const meta = CONFIG.objetivo[tipo];
+    const meta = CONFIG.niveles[nivelActualId].objetivo[tipo] ?? 0;
     if (recolectados[tipo] < meta) {
       recolectados[tipo] += 1;
       let curado = 0;
@@ -426,60 +683,85 @@ export function crearSistemaAlimentos(scene, texturaSombra) {
   }
 
   function tieneTodosLosObjetivos() {
-    return (
-      recolectados.agua >= CONFIG.objetivo.agua &&
-      recolectados.pollo >= CONFIG.objetivo.pollo &&
-      recolectados.refresco >= CONFIG.objetivo.refresco &&
-      recolectados.pan >= CONFIG.objetivo.pan
-    );
+    const objetivo = CONFIG.niveles[nivelActualId].objetivo;
+    return Object.entries(objetivo).every(([tipo, meta]) => (recolectados[tipo] || 0) >= meta);
   }
 
-  function actualizar(dt, jugador, callbacks) {
+  function actualizar(dt, jugador, callbacks, obtenerAlturaPlataforma = null) {
     tiempoTotal += dt;
+    const esColegio = nivelActualId === 'colegio';
+    const esExcursion = nivelActualId === 'excursion';
+    const cfgNivel = esColegio
+      ? CONFIG.niveles.colegio.alimentos
+      : esExcursion
+        ? CONFIG.niveles.excursion.alimentos
+        : CONFIG.alimentos;
 
-    // Aparición periódica de chocolates y yogures desde el cielo
+    // Aparición periódica de alimentos de consumo puntual desde el cielo
     temporizadorCaida -= dt;
     if (temporizadorCaida <= 0) {
-      temporizadorCaida = CONFIG.alimentos.intervaloCaidaPeligro;
-      generarPeligroDesdeCielo(jugador.estado.posicion);
+      temporizadorCaida = cfgNivel.intervaloCaidaPeligro;
+      generarPeligroDesdeCielo(jugador.estado.posicion, obtenerAlturaPlataforma);
     }
 
-    // Aparición repartida en el tiempo de las 5 hamburguesas
-    if (hamburguesasLanzadas < CONFIG.alimentos.hamburguesas.cantidad) {
-      temporizadorHamburguesa -= dt;
-      if (temporizadorHamburguesa <= 0) {
-        temporizadorHamburguesa = CONFIG.alimentos.hamburguesas.intervaloCaida;
-        hamburguesasLanzadas += 1;
-        generarHamburguesaDesdeCielo(jugador.estado.posicion);
-      }
-    }
-
-    // Aparición repartida en el tiempo de los 3 refrescos
-    if (refrescosLanzados < CONFIG.alimentos.refrescos.cantidad) {
-      temporizadorRefresco -= dt;
-      if (temporizadorRefresco <= 0) {
-        temporizadorRefresco = CONFIG.alimentos.refrescos.intervaloCaida;
-        refrescosLanzados += 1;
-        generarRefrescoDesdeCielo(jugador.estado.posicion);
-      }
-    }
-
-    // Aparición repartida de provisiones adicionales (pollo, pan, agua) para poder superar el límite
-    const tiposExtras = CONFIG.alimentos.consumoBarra.extrasTipos;
-    if (extrasLanzados < tiposExtras.length) {
+    if (esColegio) {
+      // En Día de colegio caen rachas rápidas de alimentos del mismo tipo para poner a prueba la memoria
       temporizadorExtra -= dt;
       if (temporizadorExtra <= 0) {
-        temporizadorExtra = CONFIG.alimentos.consumoBarra.extrasIntervalo;
-        const tipoExtra = tiposExtras[extrasLanzados];
-        extrasLanzados += 1;
-        generarExtraBarraDesdeCielo(tipoExtra, jugador.estado.posicion);
+        temporizadorExtra = cfgNivel.intervaloBarra;
+        if (extrasBarra.length < cfgNivel.maxBarraActivos) {
+          const tipoSiguiente = elegirSiguienteTipoColegio();
+          generarExtraBarraDesdeCielo(tipoSiguiente, jugador.estado.posicion, obtenerAlturaPlataforma);
+        }
+      }
+    } else if (esExcursion) {
+      // En Día de excursión caen provisiones adicionales sobre el patio o las plataformas
+      temporizadorExtra -= dt;
+      if (temporizadorExtra <= 0) {
+        temporizadorExtra = cfgNivel.intervaloBarra;
+        if (extrasBarra.length < cfgNivel.maxBarraActivos) {
+          const tipoSiguiente = elegirSiguienteTipoExcursion();
+          generarExtraBarraDesdeCielo(tipoSiguiente, jugador.estado.posicion, obtenerAlturaPlataforma);
+        }
+      }
+    } else {
+      // Aparición repartida en el tiempo de las 5 hamburguesas
+      if (hamburguesasLanzadas < CONFIG.alimentos.hamburguesas.cantidad) {
+        temporizadorHamburguesa -= dt;
+        if (temporizadorHamburguesa <= 0) {
+          temporizadorHamburguesa = CONFIG.alimentos.hamburguesas.intervaloCaida;
+          hamburguesasLanzadas += 1;
+          generarHamburguesaDesdeCielo(jugador.estado.posicion);
+        }
+      }
+
+      // Aparición repartida en el tiempo de los 3 refrescos
+      if (refrescosLanzados < CONFIG.alimentos.refrescos.cantidad) {
+        temporizadorRefresco -= dt;
+        if (temporizadorRefresco <= 0) {
+          temporizadorRefresco = CONFIG.alimentos.refrescos.intervaloCaida;
+          refrescosLanzados += 1;
+          generarRefrescoDesdeCielo(jugador.estado.posicion);
+        }
+      }
+
+      // Aparición repartida de provisiones adicionales (pollo, pan, agua) para poder superar el límite
+      const tiposExtras = CONFIG.alimentos.consumoBarra.extrasTipos;
+      if (extrasLanzados < tiposExtras.length) {
+        temporizadorExtra -= dt;
+        if (temporizadorExtra <= 0) {
+          temporizadorExtra = CONFIG.alimentos.consumoBarra.extrasIntervalo;
+          const tipoExtra = tiposExtras[extrasLanzados];
+          extrasLanzados += 1;
+          generarExtraBarraDesdeCielo(tipoExtra, jugador.estado.posicion);
+        }
       }
     }
 
     const posJug = jugador.estado.posicion;
     const radioJug = jugador.estado.radio;
 
-    // 1. Alimentos recolectables (agua, pollo, refresco, manas, pan)
+    // 1. Alimentos recolectables sobre el campo o sobre plataformas
     for (const item of recolectables) {
       if (!item.activo) continue;
 
@@ -490,8 +772,9 @@ export function crearSistemaAlimentos(scene, texturaSombra) {
       const dz = posJug.z - item.z;
       const dist = Math.hypot(dx, dz);
       const minDist = radioJug + item.radio;
+      const mismoNivel = Math.abs(posJug.y - (item.y || 0)) <= 1.05;
 
-      if (dist <= minDist + 0.08) {
+      if (mismoNivel && dist <= minDist + 0.08) {
         // Resolución sólida para que nunca atraviese el alimento antes de recogerlo
         if (dist > 0.0001 && dist < minDist) {
           const emp = minDist - dist;
@@ -506,33 +789,40 @@ export function crearSistemaAlimentos(scene, texturaSombra) {
       }
     }
 
-    // 2. Peligros que caen del cielo (chocolate, yogur)
+    // 2. Peligros que caen del cielo (chocolate, yogur en deporte; chocolate, hamburguesa en colegio/excursión)
+    const velocidadPel = cfgNivel.velocidadCaida;
+    const tiempoSueloPel = cfgNivel.tiempoEnSueloPeligro;
+
     for (let i = peligros.length - 1; i >= 0; i--) {
       const pel = peligros[i];
+      const baseSuelo = pel.sueloY || 0;
 
       if (!pel.enSuelo) {
-        pel.altura -= CONFIG.alimentos.velocidadCaida * dt;
-        if (pel.altura <= 0) {
-          pel.altura = 0;
+        pel.altura -= velocidadPel * dt;
+        if (pel.altura <= baseSuelo) {
+          pel.altura = baseSuelo;
           pel.enSuelo = true;
         }
         pel.malla.cuerpo.position.y = pel.altura;
         pel.malla.cuerpo.rotation.y += dt * 2.5;
-        const factor = 1 - Math.min(1, pel.altura / CONFIG.alimentos.alturaCaidaInicial);
+        const tramo = Math.max(0.1, CONFIG.alimentos.alturaCaidaInicial - baseSuelo);
+        const factor = 1 - Math.min(1, (pel.altura - baseSuelo) / tramo);
         pel.malla.sombra.scale.setScalar(0.35 + factor * 0.65);
         pel.malla.anillo.scale.setScalar(1.45 - factor * 0.45);
       } else {
         pel.tiempoEnSuelo += dt;
         pel.malla.cuerpo.rotation.y += dt * 0.7;
-        if (pel.tiempoEnSuelo >= CONFIG.alimentos.tiempoEnSueloPeligro) {
+        if (pel.tiempoEnSuelo >= tiempoSueloPel) {
           scene.remove(pel.malla.grupo);
           peligros.splice(i, 1);
           continue;
         }
       }
 
-      // Solo colisiona cuando está a la altura del jugador (y <= 1.55)
-      if (pel.altura <= 1.55) {
+      // Solo colisiona cuando está a la altura actual del jugador (permite esquivar saltando)
+      const difSobreJugador = pel.altura - posJug.y;
+      const difBajoJugador = posJug.y - pel.altura;
+      if (difSobreJugador <= 1.55 && difBajoJugador <= 1.1) {
         const dx = posJug.x - pel.x;
         const dz = posJug.z - pel.z;
         const dist = Math.hypot(dx, dz);
@@ -649,27 +939,47 @@ export function crearSistemaAlimentos(scene, texturaSombra) {
       }
     }
 
-    // 5. Provisiones adicionales de la barra (pollo, pan, agua)
-    for (const extra of extrasBarra) {
-      if (extra.usado) continue;
+    // 5. Provisiones adicionales de la barra (pollo, pan, agua en deporte; racha en colegio; refuerzos en excursión)
+    const velExtra = cfgNivel.velocidadCaida;
+    const tiempoSueloExtra =
+      esColegio || esExcursion ? cfgNivel.tiempoEnSueloBarra : Infinity;
 
+    for (let i = extrasBarra.length - 1; i >= 0; i--) {
+      const extra = extrasBarra[i];
+      if (extra.usado) {
+        scene.remove(extra.malla.grupo);
+        extrasBarra.splice(i, 1);
+        continue;
+      }
+
+      const baseSuelo = extra.sueloY || 0;
       if (!extra.enSuelo) {
-        extra.altura -= CONFIG.alimentos.velocidadCaida * dt;
-        if (extra.altura <= 0) {
-          extra.altura = 0;
+        extra.altura -= velExtra * dt;
+        if (extra.altura <= baseSuelo) {
+          extra.altura = baseSuelo;
           extra.enSuelo = true;
         }
         extra.malla.cuerpo.position.y = extra.altura;
         extra.malla.cuerpo.rotation.y += dt * 1.8;
-        const factor = 1 - Math.min(1, extra.altura / CONFIG.alimentos.alturaCaidaInicial);
+        const tramo = Math.max(0.1, CONFIG.alimentos.alturaCaidaInicial - baseSuelo);
+        const factor = 1 - Math.min(1, (extra.altura - baseSuelo) / tramo);
         extra.malla.sombra.scale.setScalar(0.35 + factor * 0.65);
         extra.malla.anillo.scale.setScalar(1.45 - factor * 0.45);
       } else {
+        extra.tiempoEnSuelo += dt;
         extra.malla.cuerpo.rotation.y += dt * 1.4;
-        extra.malla.cuerpo.position.y = Math.sin(tiempoTotal * 3 + extra.x) * 0.08 + 0.06;
+        extra.malla.cuerpo.position.y =
+          baseSuelo + Math.sin(tiempoTotal * 3 + extra.x) * 0.08 + 0.06;
+        if (extra.tiempoEnSuelo >= tiempoSueloExtra) {
+          scene.remove(extra.malla.grupo);
+          extrasBarra.splice(i, 1);
+          continue;
+        }
       }
 
-      if (extra.altura <= 1.55) {
+      const difSobreJugador = extra.altura - posJug.y;
+      const difBajoJugador = posJug.y - extra.altura;
+      if (difSobreJugador <= 1.55 && difBajoJugador <= 1.1) {
         const dx = posJug.x - extra.x;
         const dz = posJug.z - extra.z;
         const dist = Math.hypot(dx, dz);

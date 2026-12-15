@@ -185,7 +185,7 @@ body {
 .lista-objetivos {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(4, minmax(64px, 1fr));
+  grid-template-columns: repeat(var(--num-objetivos, 4), minmax(64px, 1fr));
   gap: 8px;
 }
 
@@ -227,6 +227,34 @@ body {
 
 .icono-pan {
   background: #eab308;
+}
+
+.icono-yogur {
+  background: #f472b6;
+}
+
+.icono-legumbre {
+  background: #b45309;
+}
+
+.icono-zanahoria {
+  background: #f97316;
+}
+
+.icono-manzana {
+  background: #dc2626;
+}
+
+.icono-galletas {
+  background: #d99b52;
+}
+
+.icono-bocadillo {
+  background: #d97706;
+}
+
+.icono-platano {
+  background: #facc15;
 }
 
 .item-nombre {

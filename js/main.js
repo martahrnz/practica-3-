@@ -6,6 +6,7 @@ import { crearSistemaAlimentos } from './alimentos.js';
 import { crearControles } from './controles.js';
 import { crearInterfaz } from './interfaz.js';
 import { Sonido } from './sonido.js';
+import { crearMusicaFondo } from './musica.js';
 
 const contenedor = document.getElementById('juego-contenedor');
 const fallbackWebgl = document.getElementById('fallback-webgl');
@@ -26,8 +27,10 @@ renderer.domElement.addEventListener('webglcontextlost', (e) => {
 
 const jugador = crearJugador(scene, texturaSombra);
 const sistemaAlimentos = crearSistemaAlimentos(scene, texturaSombra);
+const musicaFondo = crearMusicaFondo();
 
 let estadoPartida = 'jugando'; // 'jugando' | 'victoria' | 'derrota'
+let nivelActualId = 'deporte';
 
 const nombresAlimento = {
   agua: 'Botella de agua',
@@ -37,22 +40,49 @@ const nombresAlimento = {
   chocolate: 'Chocolate',
   yogur: 'Yogur',
   hamburguesa: 'Hamburguesa',
+  legumbre: 'Legumbre',
+  zanahoria: 'Zanahoria',
+  manzana: 'Manzana',
+  galletas: 'Galletas',
+  bocadillo: 'Bocadillo',
+  platano: 'Plátano',
 };
 
-const interfaz = crearInterfaz(reiniciarPartida);
-const controles = crearControles();
+const interfaz = crearInterfaz(
+  () => {
+    if (estadoPartida === 'victoria') {
+      iniciarNivel('deporte');
+    } else {
+      iniciarNivel(nivelActualId);
+    }
+  },
+  () => {
+    iniciarNivel(nivelActualId === 'deporte' ? 'colegio' : 'excursion');
+  }
+);
+const controles = crearControles(() => {
+  if (estadoPartida === 'jugando' && nivelActualId === 'excursion') {
+    jugador.saltar();
+  }
+});
 
-function reiniciarPartida() {
+function iniciarNivel(nivelId) {
+  nivelActualId = CONFIG.niveles[nivelId] ? nivelId : 'deporte';
+  const nivelConfig = CONFIG.niveles[nivelActualId];
+
   estadoPartida = 'jugando';
+  escena.establecerEscenario(nivelConfig.escenario);
+  interfaz.configurarNivel(nivelConfig);
   jugador.reiniciar();
-  sistemaAlimentos.reiniciar();
+  sistemaAlimentos.reiniciar(nivelActualId);
+  musicaFondo.reproducirNivel(nivelActualId);
   controles.limpiar();
   escena.actualizarPuerta(false, 10);
   interfaz.ocultarFinal();
   interfaz.actualizarVida(jugador.estado.vida, jugador.estado.vidaMaxima);
   interfaz.actualizarObjetivos(sistemaAlimentos.recolectados, false);
 
-  // Recoloca la cámara de forma inmediata en el reinicio
+  // Recoloca la cámara de forma inmediata en el reinicio o cambio de nivel
   camera.position.set(
     jugador.estado.posicion.x + CONFIG.camara.offsetX,
     CONFIG.camara.offsetY,
@@ -61,7 +91,7 @@ function reiniciarPartida() {
   camera.lookAt(jugador.estado.posicion.x, 0, jugador.estado.posicion.z);
 }
 
-reiniciarPartida();
+iniciarNivel('deporte');
 
 window.addEventListener('resize', () => {
   escena.actualizarTamano();
@@ -81,8 +111,10 @@ function comprobarPuerta() {
   if (dist <= p.radioActivacion) {
     estadoPartida = 'victoria';
     controles.limpiar();
+    musicaFondo.pausar();
     Sonido.victoria();
-    interfaz.mostrarVictoria();
+    const tieneSiguiente = nivelActualId === 'deporte' || nivelActualId === 'colegio';
+    interfaz.mostrarVictoria(CONFIG.niveles[nivelActualId], tieneSiguiente);
   }
 }
 
@@ -90,8 +122,9 @@ function comprobarDerrota() {
   if (jugador.estado.vida <= 0 && estadoPartida === 'jugando') {
     estadoPartida = 'derrota';
     controles.limpiar();
+    musicaFondo.pausar();
     Sonido.derrota();
-    interfaz.mostrarDerrota();
+    interfaz.mostrarDerrota(CONFIG.niveles[nivelActualId]);
   }
 }
 
@@ -102,30 +135,41 @@ function pasoJuego(dt) {
   escena.actualizarPuerta(puertaDesbloqueada, dt);
 
   if (estadoPartida === 'jugando') {
-    jugador.actualizar(dt, controles.estado, escena.resolverColisionesEstaticas);
+    const esExcursion = nivelActualId === 'excursion';
+    jugador.actualizar(
+      dt,
+      controles.estado,
+      escena.resolverColisionesEstaticas,
+      esExcursion ? escena.obtenerAlturaSuelo : null
+    );
 
-    sistemaAlimentos.actualizar(dt, jugador, {
-      onRecoger(tipo, curado) {
-        if (curado > 0) {
-          Sonido.curar();
-          interfaz.mostrarAviso(`${nombresAlimento[tipo]} (+${curado} vida)`, 'cura');
-        } else {
-          Sonido.recoger();
-          interfaz.mostrarAviso(`Recogido: ${nombresAlimento[tipo]}`);
-        }
-        interfaz.actualizarVida(jugador.estado.vida, jugador.estado.vidaMaxima);
-        interfaz.actualizarObjetivos(
-          sistemaAlimentos.recolectados,
-          sistemaAlimentos.tieneTodosLosObjetivos()
-        );
+    sistemaAlimentos.actualizar(
+      dt,
+      jugador,
+      {
+        onRecoger(tipo, curado) {
+          if (curado > 0) {
+            Sonido.curar();
+            interfaz.mostrarAviso(`${nombresAlimento[tipo]} (+${curado} vida)`, 'cura');
+          } else {
+            Sonido.recoger();
+            interfaz.mostrarAviso(`Recogido: ${nombresAlimento[tipo]}`);
+          }
+          interfaz.actualizarVida(jugador.estado.vida, jugador.estado.vidaMaxima);
+          interfaz.actualizarObjetivos(
+            sistemaAlimentos.recolectados,
+            sistemaAlimentos.tieneTodosLosObjetivos()
+          );
+        },
+        onPeligro(tipo, perdido) {
+          Sonido.dano();
+          interfaz.mostrarAviso(`¡${nombresAlimento[tipo]}! -${perdido} vida`, 'dano');
+          interfaz.actualizarVida(jugador.estado.vida, jugador.estado.vidaMaxima);
+          comprobarDerrota();
+        },
       },
-      onPeligro(tipo, perdido) {
-        Sonido.dano();
-        interfaz.mostrarAviso(`¡${nombresAlimento[tipo]}! -${perdido} vida`, 'dano');
-        interfaz.actualizarVida(jugador.estado.vida, jugador.estado.vidaMaxima);
-        comprobarDerrota();
-      },
-    });
+      esExcursion ? escena.obtenerAlturaPlataforma : null
+    );
 
     // Asegura que cualquier empuje por comida respete porterías y vallas
     escena.resolverColisionesEstaticas(jugador.estado.posicion, jugador.estado.radio);
@@ -187,5 +231,6 @@ tick();
 window.addEventListener('beforeunload', () => {
   cancelAnimationFrame(frameId);
   clearTimeout(frameId);
+  musicaFondo.detener();
   renderer.dispose();
 });
