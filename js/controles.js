@@ -1,4 +1,4 @@
-export function crearControles(onAtacar) {
+export function crearControles(onAtacar, onChutar) {
   const estado = {
     arriba: false,
     abajo: false,
@@ -24,6 +24,11 @@ export function crearControles(onAtacar) {
       evento.preventDefault();
       if (presionada && !evento.repeat) {
         onAtacar?.();
+      }
+    } else if (code === 'Enter' || code === 'NumpadEnter') {
+      if (presionada && !evento.repeat) {
+        evento.preventDefault();
+        onChutar?.();
       }
     }
   }

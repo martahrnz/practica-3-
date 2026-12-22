@@ -326,10 +326,11 @@ export function crearJugador(scene, texturaSombra) {
     faseCaminar: 0,
     tiempoInvulnerableAlimento: 0,
     tiempoDestelloDano: 0,
+    tiempoChute: 0,
   };
 
-  function reiniciar() {
-    estado.vida = CONFIG.jugador.vidaInicial;
+  function reiniciar(vidaInicial = CONFIG.jugador.vidaInicial) {
+    estado.vida = Math.min(estado.vidaMaxima, Math.max(0, vidaInicial));
     estado.posicion.set(CONFIG.jugador.inicioX, 0, CONFIG.jugador.inicioZ);
     estado.velocidadY = 0;
     estado.enSuelo = true;
@@ -338,9 +339,11 @@ export function crearJugador(scene, texturaSombra) {
     estado.faseCaminar = 0;
     estado.tiempoInvulnerableAlimento = 0;
     estado.tiempoDestelloDano = 0;
+    estado.tiempoChute = 0;
     modelo.sombra.position.y = 0.02;
     modelo.sombra.scale.setScalar(1);
     modelo.cuerpo.position.y = 0;
+    modelo.cuerpo.rotation.x = 0;
     modelo.brazoIzq.rotation.x = 0;
     modelo.brazoDer.rotation.x = 0;
     modelo.piernaIzq.rotation.x = 0;
@@ -374,9 +377,20 @@ export function crearJugador(scene, texturaSombra) {
     }
   }
 
+  function chutar(dirX, dirZ) {
+    if (estado.vida <= 0) return;
+    estado.tiempoChute = 0.34;
+    if (Math.hypot(dirX, dirZ) > 0.001) {
+      estado.anguloObjetivo = Math.atan2(dirX, dirZ);
+    }
+  }
+
   function actualizar(dt, entradas, resolverColisiones, obtenerAlturaSuelo = null) {
     if (estado.tiempoInvulnerableAlimento > 0) {
       estado.tiempoInvulnerableAlimento = Math.max(0, estado.tiempoInvulnerableAlimento - dt);
+    }
+    if (estado.tiempoChute > 0) {
+      estado.tiempoChute = Math.max(0, estado.tiempoChute - dt);
     }
 
     // Destello rojo breve al recibir daño
@@ -453,6 +467,24 @@ export function crearJugador(scene, texturaSombra) {
       modelo.cuerpo.position.y = THREE.MathUtils.damp(modelo.cuerpo.position.y, 0, 14, dt);
     }
 
+    // Animación breve de patada al chutar el balón en Día del Deporte
+    if (estado.tiempoChute > 0) {
+      const p = 1 - estado.tiempoChute / 0.34; // 0 -> 1
+      let anguloPierna = 0;
+      if (p < 0.28) {
+        anguloPierna = THREE.MathUtils.lerp(0, 0.55, p / 0.28); // Arma la pierna hacia atrás
+      } else if (p < 0.58) {
+        anguloPierna = THREE.MathUtils.lerp(0.55, -1.18, (p - 0.28) / 0.3); // Golpea hacia delante (+Z)
+      } else {
+        anguloPierna = THREE.MathUtils.lerp(-1.18, 0, (p - 0.58) / 0.42);
+      }
+      modelo.piernaDer.rotation.x = anguloPierna;
+      modelo.brazoIzq.rotation.x = -anguloPierna * 0.48;
+      modelo.cuerpo.rotation.x = anguloPierna * 0.1;
+    } else {
+      modelo.cuerpo.rotation.x = THREE.MathUtils.damp(modelo.cuerpo.rotation.x, 0, 14, dt);
+    }
+
     // Giro suave hacia la dirección de avance
     let diff = estado.anguloObjetivo - modelo.raiz.rotation.y;
     while (diff > Math.PI) diff -= Math.PI * 2;
@@ -467,6 +499,7 @@ export function crearJugador(scene, texturaSombra) {
     recibirDano,
     curar,
     saltar,
+    chutar,
     actualizar,
   };
 }

@@ -4,6 +4,7 @@
 - **Nivel 1 — «Día del Deporte»**:
   - Campo de fútbol 3D soleado estilo dibujo animado (césped de franjas, porterías rojas y blancas, valla metálica, paseo crema, árboles frondosos y edificios pastel al fondo) con cámara ortográfica isométrica.
   - Héroe 3D estilizado según el referente bebé vestido de deporte (`50 / 100` vida inicial, máximo `100`).
+  - **Mecánica de fútbol (`ENTER`)**: Al acercarse a cualquiera de los `5` balones del estadio aparece un aro dorado en el césped y al pulsar **`Enter`** Foody realiza una animación de patada y chuta el balón con sonido de golpeo, trayectoria parabólica, giro, sombra dinámica y rebotes contra vallas, postes y red. Si el balón entra en cualquiera de las dos porterías se reproduce un **sonido de aplausos**, aparece el aviso `«¡GOOOL! ¡Has conseguido 10 puntos extra de energía!»` y Foody suma **`+10` puntos de energía** (una sola vez por nivel y sin superar `100`). Al superar el nivel 1, **Día de Colegio** arranca con la energía final que tuviera Foody (incluyendo esos `+10` puntos si marcó).
   - Provisiones exigidas: `2` agua, `1` pollo, `1` refresco y `1` pan. Al reunirlas, la puerta se abre y al cruzarla se muestra `«¡Has superado el día del deporte!»` con acceso directo al nivel 2.
 - **Nivel 2 — «Día de Colegio»**:
   - Se desbloquea y accede tras reunir todas las provisiones del nivel 1 y cruzar la puerta abierta.
@@ -37,13 +38,17 @@
 - **Pantalla de derrota** `«Has caído»` con botón `Reintentar` en el nivel activo.
 
 ## Cambios recientes
-- Rediseñado por completo el escenario de **Día de Excursión** (`js/montana_excursion.js`, `js/config.js`, `js/escena.js`, `js/main.js`):
-  - Nuevo módulo `js/montana_excursion.js` con montañas de cimas nevadas, cascada animada, orillas con caminos de tierra, rocas, pinos, arbustos con flores, señalización de senderismo, lago turquesa animado y puente tibetano balanceante.
-  - Reemplazadas las plataformas flotantes de colores en `CONFIG.niveles.excursion.plataformas` por el puente tibetano central (`altura: 0.32`), terrazas de roca/tierra en la orilla sur despejando el carril del autobús (`z = 5.0`), pasos de piedra e islas rocosas sobre el lago y terraza del sendero norte.
-  - Añadida la detección de caída al lago (`estaEnLago`) en `js/escena.js` y la penalización de **`-20` puntos de energía** con reaparición en el último punto seguro sin perder provisiones recogidas en `js/main.js` (animando además el agua, la cascada y el puente durante la llegada en autobús del nivel 3).
-  - Los niveles 1 y 2, personajes, alimentos, cantidades, controles, cámara y condiciones de puerta no se han tocado.
+- Añadida la indicación visual contextual del balón en **Día del Deporte** (`index.html`, `css/estilos.css`, `js/interfaz.js`, `js/escena.js`, `js/main.js`):
+  - Cuando Foody se acerca a un balón dentro del alcance de disparo aparece automáticamente sobre la barra inferior (sin tapar al personaje) el mensaje **«¡Hay un balón! Pulsa ENTER para chutarlo e intenta marcar un gol»** con un icono de balón y una tecla visual **`ENTER ↵`** destacada en amarillo.
+  - Desaparece al alejarse del balón o justo tras chutarlo (`avisoSuprimido`), y vuelve a mostrarse si Foody se acerca de nuevo a un balón que aún pueda chutar.
+  - No se han tocado la mecánica de disparo, el bonus de `+10` de energía, los controles ni los otros dos niveles.
 
 ## Decisiones tomadas
+- **Indicación situada sobre la barra inferior (`.aviso-balon`)**: Colocada en `bottom: 62px` (`82px` en móvil) con `pointer-events: none` para no tapar a Foody ni interferir con el HUD superior o los avisos de gol/vida.
+- **Supresión tras el disparo por balón (`avisoSuprimido`)**: Oculta el aviso al chutar inmediatamente y lo reactiva en cuanto Foody se aleja del balón chutado (`distanciaChute + 0.35`) o el balón sale de rango y vuelve a acercarse a uno que no esté dentro de la portería.
+- **Disparo con `ENTER` solo en Nivel 1 (`onChutar`)**: Reutiliza `js/controles.js` sin alterar `WASD`/Flechas ni `Space`, y solo se activa durante `'jugando'` en `'deporte'` para no interferir con la introducción narrativa ni con los otros niveles.
+- **Bonus único y arrastre de energía al Nivel 2 (`golMarcadoNivel1`, `vidaEntradaNivel2`)**: Garantiza que repetir disparos o marcar varios goles nunca sume puntos extra, que la energía nunca supere `100` (`jugador.curar`) y que **Día de Colegio** herede exactamente la energía con la que Foody terminó **Día del Deporte** (reiniciando ambos valores al volver a jugar desde el nivel 1).
+- **Física e interacción real con las porterías (`actualizarBalonesDeporte`)**: Los balones usan las dimensiones exactas de `CONFIG.escenario.porterias` (`anchoBoca`, `profundidad`, `altura`, `radioPoste`), permitiendo rebotar en postes/vallas y entrar en la red trasera para registrar el gol de forma fiable.
 - **Módulo dedicado de montaña (`js/montana_excursion.js`)**: Separa el entorno alpino, el lago, la cascada y el puente tibetano para mantener los niveles 1 y 2 intactos y facilitar ajustes visuales futuros.
 - **Superficies transitables sin escalón en el puente (`altura: 0.32`)**: Como `resolverColisionesEstaticas` permite caminar sobre superficies cuando `y >= altura - 0.35`, el puente y los pasos de piedra resultan transitables directamente desde las orillas, mientras las islas y terrazas rocosas (`0.52` y `0.62`) invitan a saltar con `Espacio`.
 - **Terrazas sur despejadas para el autobús (`z = 7.6`)**: Mantiene libre el carril `z = 5.0` del autobús verde en **Día de Excursión** y el camino de tierra hacia el puente tibetano.
@@ -62,4 +67,4 @@
 - Ninguno detectado tras las pruebas de compilación, sintaxis y linter.
 
 ## Siguiente paso
-- Probar en la vista previa el nuevo **Día de Excursión**: llegada del autobús verde por el camino de tierra sur (con cascada, lago y puente ya animados), ambientación alpina (cimas nevadas, cascada, rocas, pinos, arbustos con flores y carteles de senderismo), travesía del **puente tibetano** caminando y saltando, rutas laterales por pasos de piedra e islas rocosas (`galletas` y `bocadillo`), caída intencional al lago (`-20` vida y reaparición en orilla segura sin perder provisiones) y comprobación de que **Día del Deporte** y **Día de Colegio** siguen intactos.
+- Probar en **Día del Deporte**: acercarse a un balón para comprobar que aparece el aviso **«¡Hay un balón! Pulsa ENTER para chutarlo e intenta marcar un gol»** con la tecla visual **`ENTER ↵`** sin tapar a Foody, alejarse para ver que desaparece, pulsar **ENTER** para comprobar que desaparece al chutar, y volver a acercarse al balón (fuera de la portería) para confirmar que vuelve a mostrarse; verificar también que en los niveles 2 y 3 nunca aparece.

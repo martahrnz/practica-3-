@@ -40,6 +40,8 @@ const intro = crearIntro(camera, jugador, nutribuddy);
 let estadoPartida = 'intro'; // 'intro' | 'bus' | 'jugando' | 'victoria' | 'derrota'
 let nivelActualId = 'deporte';
 let introMostrada = false;
+let golMarcadoNivel1 = false;
+let vidaEntradaNivel2 = null;
 const ultimoPuntoSeguro = { x: CONFIG.jugador.inicioX, z: CONFIG.jugador.inicioZ };
 
 const nombresAlimento = {
@@ -70,11 +72,23 @@ const interfaz = crearInterfaz(
     iniciarNivel(nivelActualId === 'deporte' ? 'colegio' : 'excursion', true);
   }
 );
-const controles = crearControles(() => {
-  if (estadoPartida === 'jugando' && nivelActualId === 'excursion') {
-    jugador.saltar();
+const controles = crearControles(
+  () => {
+    if (estadoPartida === 'jugando' && nivelActualId === 'excursion') {
+      jugador.saltar();
+    }
+  },
+  () => {
+    if (estadoPartida === 'jugando' && nivelActualId === 'deporte') {
+      const res = escena.chutarBalonCercano(jugador.estado.posicion, jugador.modelo.raiz.rotation.y);
+      if (res.chutado) {
+        interfaz.mostrarAvisoBalon(false);
+        jugador.chutar(res.dirX, res.dirZ);
+        Sonido.chutar();
+      }
+    }
   }
-});
+);
 
 function mostrarAvisoAutobus(nivelConfig) {
   if (!avisoAutobus) return;
@@ -96,11 +110,21 @@ function iniciarNivel(nivelId, conAutobus = false) {
   ultimoPuntoSeguro.z = CONFIG.jugador.inicioZ;
   escena.establecerEscenario(nivelConfig.escenario);
   interfaz.configurarNivel(nivelConfig);
-  jugador.reiniciar();
+  if (nivelActualId === 'deporte') {
+    golMarcadoNivel1 = false;
+    vidaEntradaNivel2 = null;
+    escena.reiniciarPelotasDeporte();
+  }
+  const vidaInicialNivel =
+    nivelActualId === 'colegio' && vidaEntradaNivel2 !== null
+      ? vidaEntradaNivel2
+      : CONFIG.jugador.vidaInicial;
+  jugador.reiniciar(vidaInicialNivel);
   sistemaAlimentos.reiniciar(nivelActualId);
   controles.limpiar();
   escena.actualizarPuerta(false, 10);
   interfaz.ocultarFinal();
+  interfaz.mostrarAvisoBalon(false);
   interfaz.actualizarVida(jugador.estado.vida, jugador.estado.vidaMaxima);
   interfaz.actualizarObjetivos(sistemaAlimentos.recolectados, false);
 
@@ -187,7 +211,11 @@ function comprobarPuerta() {
   const dist = Math.hypot(jugador.estado.posicion.x - p.x, jugador.estado.posicion.z - p.z);
   if (dist <= p.radioActivacion) {
     estadoPartida = 'victoria';
+    if (nivelActualId === 'deporte') {
+      vidaEntradaNivel2 = Math.min(jugador.estado.vidaMaxima, jugador.estado.vida);
+    }
     controles.limpiar();
+    interfaz.mostrarAvisoBalon(false);
     musicaFondo.pausar();
     Sonido.victoria();
     const tieneSiguiente = nivelActualId === 'deporte' || nivelActualId === 'colegio';
@@ -199,6 +227,7 @@ function comprobarDerrota() {
   if (jugador.estado.vida <= 0 && estadoPartida === 'jugando') {
     estadoPartida = 'derrota';
     controles.limpiar();
+    interfaz.mostrarAvisoBalon(false);
     musicaFondo.pausar();
     Sonido.derrota();
     interfaz.mostrarDerrota(CONFIG.niveles[nivelActualId]);
@@ -252,6 +281,7 @@ function pasoJuego(dt) {
   }
 
   if (estadoPartida === 'jugando') {
+    const esDeporte = nivelActualId === 'deporte';
     const esExcursion = nivelActualId === 'excursion';
     if (esExcursion) {
       escena.actualizarExcursion(dt);
@@ -262,6 +292,23 @@ function pasoJuego(dt) {
       escena.resolverColisionesEstaticas,
       esExcursion ? escena.obtenerAlturaSuelo : null
     );
+
+    if (esDeporte) {
+      const mostrarAvisoBalon = escena.actualizarBalonesDeporte(dt, jugador.estado.posicion, () => {
+        if (!golMarcadoNivel1) {
+          golMarcadoNivel1 = true;
+          jugador.curar(CONFIG.niveles.deporte.futbol.bonusGol);
+          Sonido.aplausos();
+          interfaz.actualizarVida(jugador.estado.vida, jugador.estado.vidaMaxima);
+          interfaz.mostrarAviso('¡GOOOL! ¡Has conseguido 10 puntos extra de energía!', 'cura', 3.4);
+        } else {
+          interfaz.mostrarAviso('¡Gol! Ya conseguiste el bonus de energía en este nivel.', 'normal', 2.0);
+        }
+      });
+      interfaz.mostrarAvisoBalon(mostrarAvisoBalon);
+    } else {
+      interfaz.mostrarAvisoBalon(false);
+    }
 
     if (esExcursion) {
       const posJug = jugador.estado.posicion;

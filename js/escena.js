@@ -1858,6 +1858,22 @@ export function crearEscena(contenedor) {
   const pelotasDeporte = [];
   const radioBalon = 0.38;
 
+  // Anillo indicador sutil bajo el balón más cercano cuando Foody puede chutar (Enter)
+  const anilloChute = new THREE.Mesh(
+    new THREE.RingGeometry(radioBalon + 0.16, radioBalon + 0.3, 28),
+    new THREE.MeshBasicMaterial({
+      color: 0xfacc15,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+  );
+  anilloChute.rotation.x = -Math.PI / 2;
+  anilloChute.position.y = 0.035;
+  anilloChute.visible = false;
+  grupoDeporte.add(anilloChute);
+
   for (const pos of CONFIG.escenario.pelotas) {
     const grupoBalon = new THREE.Group();
     grupoBalon.position.set(pos.x, 0, pos.z);
@@ -1875,7 +1891,21 @@ export function crearEscena(contenedor) {
 
     grupoBalon.add(esfera, sombra);
     grupoDeporte.add(grupoBalon);
-    pelotasDeporte.push({ grupo: grupoBalon, esfera, radio: radioBalon });
+    pelotasDeporte.push({
+      grupo: grupoBalon,
+      esfera,
+      sombra,
+      radio: radioBalon,
+      origenX: pos.x,
+      origenZ: pos.z,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      altura: 0,
+      chutado: false,
+      enPorteria: false,
+      avisoSuprimido: false,
+    });
   }
 
   // --- Escenario 2: Día de Colegio (patio de colegio) ---
@@ -2421,6 +2451,214 @@ export function crearEscena(contenedor) {
     return obtenerAlturaPlataforma(x, z) === 0;
   }
 
+  let tiempoPulsoChute = 0;
+
+  function reiniciarPelotasDeporte() {
+    for (const b of pelotasDeporte) {
+      b.grupo.position.set(b.origenX, 0, b.origenZ);
+      b.esfera.position.y = b.radio;
+      b.sombra.scale.setScalar(1);
+      b.vx = 0;
+      b.vy = 0;
+      b.vz = 0;
+      b.altura = 0;
+      b.chutado = false;
+      b.enPorteria = false;
+      b.avisoSuprimido = false;
+    }
+    anilloChute.visible = false;
+  }
+
+  function chutarBalonCercano(posJug, anguloJugador = Math.PI) {
+    if (escenarioActual !== 'deporte') return { chutado: false };
+    const cfgFutbol = CONFIG.niveles.deporte.futbol;
+    let mejor = null;
+    let mejorDist = cfgFutbol.distanciaChute;
+
+    for (const b of pelotasDeporte) {
+      if (b.enPorteria) continue;
+      const dist = Math.hypot(b.grupo.position.x - posJug.x, b.grupo.position.z - posJug.z);
+      if (dist <= mejorDist) {
+        mejorDist = dist;
+        mejor = b;
+      }
+    }
+
+    if (!mejor) return { chutado: false };
+
+    let dx = mejor.grupo.position.x - posJug.x;
+    let dz = mejor.grupo.position.z - posJug.z;
+    const len = Math.hypot(dx, dz);
+    if (len > 0.001) {
+      dx /= len;
+      dz /= len;
+    } else {
+      dx = Math.sin(anguloJugador);
+      dz = Math.cos(anguloJugador);
+    }
+
+    mejor.vx = dx * cfgFutbol.velocidadChute;
+    mejor.vz = dz * cfgFutbol.velocidadChute;
+    mejor.vy = cfgFutbol.impulsoVertical;
+    mejor.chutado = true;
+    mejor.avisoSuprimido = true;
+
+    return { chutado: true, dirX: dx, dirZ: dz };
+  }
+
+  function actualizarBalonesDeporte(dt, posJug, onGol) {
+    if (escenarioActual !== 'deporte') {
+      anilloChute.visible = false;
+      return false;
+    }
+
+    const cfgFutbol = CONFIG.niveles.deporte.futbol;
+    const { mitadAncho, mitadLargo, porterias } = CONFIG.escenario;
+    const mediaBoca = porterias.anchoBoca / 2;
+    const maxProf = porterias.profundidad;
+    const altPort = porterias.altura;
+    const rPoste = porterias.radioPoste;
+
+    tiempoPulsoChute += dt;
+
+    // Resalta el balón más cercano dentro del alcance de disparo y decide si mostrar el aviso ENTER
+    let cercano = null;
+    let mejorDist = cfgFutbol.distanciaChute;
+    let mostrarAviso = false;
+    for (const b of pelotasDeporte) {
+      if (b.enPorteria || !posJug) continue;
+      const d = Math.hypot(b.grupo.position.x - posJug.x, b.grupo.position.z - posJug.z);
+      // Cuando Foody se aleja del balón chutado, permite volver a mostrar la indicación al regresar
+      if (b.avisoSuprimido && d > cfgFutbol.distanciaChute + 0.35) {
+        b.avisoSuprimido = false;
+      }
+      if (d <= mejorDist) {
+        mejorDist = d;
+        cercano = b;
+      }
+    }
+    if (cercano) {
+      anilloChute.visible = true;
+      anilloChute.position.set(cercano.grupo.position.x, 0.035, cercano.grupo.position.z);
+      const esc = 0.94 + Math.sin(tiempoPulsoChute * 7.5) * 0.1;
+      anilloChute.scale.setScalar(esc);
+      anilloChute.material.opacity = 0.58 + Math.sin(tiempoPulsoChute * 7.5) * 0.28;
+      mostrarAviso = !cercano.avisoSuprimido;
+    } else {
+      anilloChute.visible = false;
+    }
+
+    // Física, rebotes y detección de gol
+    for (const b of pelotasDeporte) {
+      const rapSq = b.vx * b.vx + b.vz * b.vz;
+      if (rapSq < 0.0001 && b.altura <= 0 && Math.abs(b.vy) < 0.01) continue;
+
+      const r = b.radio;
+      b.grupo.position.x += b.vx * dt;
+      b.grupo.position.z += b.vz * dt;
+
+      b.vy -= cfgFutbol.gravedad * dt;
+      b.altura += b.vy * dt;
+      if (b.altura <= 0) {
+        b.altura = 0;
+        b.vy = Math.abs(b.vy) > 1.25 ? -b.vy * 0.48 : 0;
+      }
+
+      const enRed = Math.abs(b.grupo.position.x) > mitadAncho;
+      const fric = Math.exp((enRed ? -4.8 : b.altura > 0.04 ? -0.35 : -1.8) * dt);
+      b.vx *= fric;
+      b.vz *= fric;
+
+      // Rebote en las vallas norte y sur
+      const limiteZ = mitadLargo - r;
+      if (b.grupo.position.z < -limiteZ) {
+        b.grupo.position.z = -limiteZ;
+        b.vz = Math.abs(b.vz) * 0.62;
+      } else if (b.grupo.position.z > limiteZ) {
+        b.grupo.position.z = limiteZ;
+        b.vz = -Math.abs(b.vz) * 0.62;
+      }
+
+      // Colisión contra los 4 postes verticales de ambas porterías
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const px = sx * mitadAncho;
+          const pz = sz * mediaBoca;
+          const dx = b.grupo.position.x - px;
+          const dz = b.grupo.position.z - pz;
+          const minD = r + rPoste;
+          const dSq = dx * dx + dz * dz;
+          if (dSq < minD * minD && dSq > 0.00001 && b.altura < altPort) {
+            const d = Math.sqrt(dSq);
+            const nx = dx / d;
+            const nz = dz / d;
+            b.grupo.position.x = px + nx * minD;
+            b.grupo.position.z = pz + nz * minD;
+            const vn = b.vx * nx + b.vz * nz;
+            if (vn < 0) {
+              b.vx -= 1.72 * vn * nx;
+              b.vz -= 1.72 * vn * nz;
+            }
+          }
+        }
+      }
+
+      // Comprobación de entrada en portería o rebote en vallas laterales (este / oeste)
+      const dentroAnchoBoca = Math.abs(b.grupo.position.z) < mediaBoca - r * 0.6;
+      const bajoLarguero = b.altura < altPort - r * 0.5;
+      if (dentroAnchoBoca && bajoLarguero) {
+        const limiteRedX = mitadAncho + maxProf - r;
+        if (b.grupo.position.x < -limiteRedX) {
+          b.grupo.position.x = -limiteRedX;
+          b.vx = Math.abs(b.vx) * 0.25;
+        } else if (b.grupo.position.x > limiteRedX) {
+          b.grupo.position.x = limiteRedX;
+          b.vx = -Math.abs(b.vx) * 0.25;
+        }
+
+        // Si ya entró en la portería, la red lateral la contiene
+        if (Math.abs(b.grupo.position.x) > mitadAncho) {
+          const limRedZ = mediaBoca - r;
+          if (b.grupo.position.z < -limRedZ) {
+            b.grupo.position.z = -limRedZ;
+            b.vz = Math.abs(b.vz) * 0.3;
+          } else if (b.grupo.position.z > limRedZ) {
+            b.grupo.position.z = limRedZ;
+            b.vz = -Math.abs(b.vz) * 0.3;
+          }
+        }
+
+        if (b.chutado && !b.enPorteria && Math.abs(b.grupo.position.x) > mitadAncho + r * 0.45) {
+          b.enPorteria = true;
+          onGol?.();
+        }
+      } else {
+        const limiteX = mitadAncho - r;
+        if (b.grupo.position.x < -limiteX) {
+          b.grupo.position.x = -limiteX;
+          b.vx = Math.abs(b.vx) * 0.62;
+        } else if (b.grupo.position.x > limiteX) {
+          b.grupo.position.x = limiteX;
+          b.vx = -Math.abs(b.vx) * 0.62;
+        }
+      }
+
+      // Rotación y sombra realistas
+      b.esfera.position.y = r + b.altura;
+      b.esfera.rotation.z -= (b.vx * dt) / r;
+      b.esfera.rotation.x += (b.vz * dt) / r;
+      b.sombra.scale.setScalar(Math.max(0.45, 1 - b.altura * 0.25));
+
+      if (Math.hypot(b.vx, b.vz) < 0.14 && b.altura === 0 && Math.abs(b.vy) < 0.05) {
+        b.vx = 0;
+        b.vz = 0;
+        b.vy = 0;
+      }
+    }
+
+    return mostrarAviso;
+  }
+
   return {
     renderer,
     scene,
@@ -2432,6 +2670,9 @@ export function crearEscena(contenedor) {
     actualizarCicloDiaNoche,
     actualizarExcursion,
     estaEnLago,
+    reiniciarPelotasDeporte,
+    chutarBalonCercano,
+    actualizarBalonesDeporte,
     obtenerAlturaPlataforma,
     obtenerAlturaSuelo,
     actualizarTamano,

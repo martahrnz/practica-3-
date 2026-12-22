@@ -303,6 +303,75 @@ body {
   transform: translateY(6px);
 }
 
+/* Indicación contextual del balón de fútbol en Día del Deporte */
+.aviso-balon {
+  position: fixed;
+  bottom: 62px;
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(620px, calc(100vw - 24px));
+  padding: 9px 16px;
+  border-radius: 12px;
+  background: rgba(13, 21, 32, 0.94);
+  border: 1.5px solid rgba(250, 204, 21, 0.72);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34);
+  color: #f8fafc;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.35;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.aviso-balon.oculto {
+  opacity: 0;
+  transform: translateX(-50%) translateY(8px);
+}
+
+.aviso-balon-icono {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.aviso-balon-icono svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.aviso-balon-texto {
+  display: inline;
+  text-align: center;
+}
+
+.tecla-enter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  margin: 0 2px;
+  border-radius: 6px;
+  background: #facc15;
+  color: #0f172a;
+  border: 1px solid #fef08a;
+  box-shadow: 0 2px 0 #a16207;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
 .hud-inferior {
   display: flex;
   justify-content: center;
@@ -783,5 +852,22 @@ body {
   .aviso-autobus {
     font-size: 0.88rem;
     padding: 8px 14px;
+  }
+
+  .aviso-balon {
+    bottom: 82px;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    gap: 8px;
+  }
+
+  .aviso-balon-icono {
+    width: 20px;
+    height: 20px;
+  }
+
+  .tecla-enter {
+    font-size: 0.72rem;
+    padding: 1px 6px;
   }
 }

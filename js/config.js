@@ -118,10 +118,17 @@ export const CONFIG = {
       id: 'deporte',
       nombre: 'Día del Deporte',
       escenario: 'deporte',
-      hudInferior: 'Esquiva chocolates, yogures y hamburguesas',
+      hudInferior: 'Esquiva chocolates, yogures y hamburguesas · Enter: Chutar balón',
       mensajeVictoria: '¡Has superado el día del deporte!',
       detalleVictoria: 'Reuniste todas las provisiones y cruzaste la puerta del estadio.',
       textoBotonVictoria: 'Siguiente nivel: Día de colegio',
+      futbol: {
+        distanciaChute: 2.05,
+        velocidadChute: 15.8,
+        impulsoVertical: 4.4,
+        gravedad: 18,
+        bonusGol: 10,
+      },
       objetivo: {
         agua: 2,
         pollo: 1,

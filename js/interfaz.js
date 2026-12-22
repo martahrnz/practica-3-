@@ -153,6 +153,7 @@ export function crearInterfaz(alReiniciar, alSiguienteNivel) {
   const vidaProgress = document.getElementById('vida-progressbar');
   const puertaEstado = document.getElementById('puerta-estado');
   const avisoFlotante = document.getElementById('aviso-flotante');
+  const avisoBalon = document.getElementById('aviso-balon');
   const subtituloSala = document.getElementById('subtitulo-sala');
   const listaObjetivos = document.getElementById('lista-objetivos');
   const textoControles = document.getElementById('texto-controles');
@@ -257,12 +258,12 @@ export function crearInterfaz(alReiniciar, alSiguienteNivel) {
     }
   }
 
-  function mostrarAviso(texto, estilo = 'normal') {
+  function mostrarAviso(texto, estilo = 'normal', duracion = 1.65) {
     avisoFlotante.textContent = texto;
     avisoFlotante.classList.remove('oculto', 'dano', 'cura');
     if (estilo === 'dano') avisoFlotante.classList.add('dano');
     if (estilo === 'cura') avisoFlotante.classList.add('cura');
-    temporizadorAviso = 1.65;
+    temporizadorAviso = duracion;
   }
 
   function actualizar(dt) {
@@ -294,6 +295,11 @@ export function crearInterfaz(alReiniciar, alSiguienteNivel) {
     pantallaFinal.classList.remove('oculto');
   }
 
+  function mostrarAvisoBalon(visible) {
+    if (!avisoBalon) return;
+    avisoBalon.classList.toggle('oculto', !visible);
+  }
+
   function ocultarFinal() {
     pantallaFinal.classList.add('oculto');
   }
@@ -303,6 +309,7 @@ export function crearInterfaz(alReiniciar, alSiguienteNivel) {
     actualizarVida,
     actualizarObjetivos,
     mostrarAviso,
+    mostrarAvisoBalon,
     actualizar,
     mostrarVictoria,
     mostrarDerrota,
