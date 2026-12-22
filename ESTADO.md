@@ -37,13 +37,32 @@
   - Cada nivel muestra únicamente sus iconos y contadores, y al completar un objetivo aparece un tic verde sobre el icono junto al resaltado existente.
 - **Pantalla de derrota** `«Has caído»` con botón `Reintentar` en el nivel activo.
 
+## Versión autónoma portable (`jugable/JUGAR.html`)
+- Generado el fichero único `jugable/JUGAR.html` (`657.1 KB`, bundle JS IIFE minificado de `635.3 KB`) manteniendo intacto el proyecto original y su estructura modular (no se ha modificado ningún archivo fuente de `js/`, `css/`, `index.html`, `assets/` ni `package.json`).
+- Incluye empaquetados **Three.js `0.170.0`**, `RoomEnvironment.js`, los `13` módulos de `js/`, todo el contenido de `css/estilos.css` en `<style>` y el favicon `assets/favicon.svg` codificado como `data:image/svg+xml;base64,...`.
+- Eliminados el `importmap`, `<script type="module">`, y los enlaces externos a Google Fonts y jsDelivr; no hay llamadas `fetch()`, `XMLHttpRequest`, ni peticiones externas en tiempo de ejecución.
+- Ubicado directamente en `jugable/JUGAR.html` (no excluido por `.gitignore`), por lo que queda incluido en el ZIP descargable del proyecto.
+
+### Comprobaciones realizadas sobre `file://`
+- **Auditoría estática del bundle**: `OK` sin `importmap`, sin `type="module"`, sin `<link>`/`<script>` externos, sin `fetch()`, sin `XMLHttpRequest`, sin referencias a `googleapis`/`gstatic`/`jsdelivr`, con IIFE, `<style>` inline, favicon `data:` URI y `RoomEnvironment` integrados. Las únicas cadenas `http://` presentes son namespaces XML estándar (`http://www.w3.org/2000/svg` y `http://www.w3.org/1999/xhtml`).
+- **Ejecución real en Chromium headless mediante `file:///app/applet/jugable/JUGAR.html`**:
+  - `location.protocol === "file:"` confirmado.
+  - Canvas WebGL creado correctamente (`1280×720`) sin activar el mensaje de fallback.
+  - Introducción narrativa 3D (`Foody 1 / 11`) visible y avance verificado por los `11` pasos hasta activar la llegada en autobús de **Día del Deporte** (`«Día del Deporte · Llegada en autobús»`).
+  - `0` errores de consola, `0` excepciones de JavaScript, `0` peticiones externas HTTP(S) y `0` peticiones fallidas.
+  - Capturas PNG válidas generadas en la prueba (`345.6 KB` y `340.8 KB`).
+- **Comprobaciones que NO se han podido realizar automáticamente**:
+  - Escucha real del audio (música de fondo, efectos de sonido y aplausos de gol) por falta de altavoces en el entorno.
+  - Partida completa interactiva tras finalizar la animación del autobús (recogida de alimentos, disparo/gol en el nivel 1, nivel 2, puente tibetano/lago en el nivel 3 y pantallas finales), ya que el renderizado por software (SwiftShader) frena cada fotograma y no permite completar con rapidez una partida completa.
+  - Prueba física de doble clic desde el explorador de archivos en Windows/macOS.
+
 ## Cambios recientes
-- Añadida la indicación visual contextual del balón en **Día del Deporte** (`index.html`, `css/estilos.css`, `js/interfaz.js`, `js/escena.js`, `js/main.js`):
-  - Cuando Foody se acerca a un balón dentro del alcance de disparo aparece automáticamente sobre la barra inferior (sin tapar al personaje) el mensaje **«¡Hay un balón! Pulsa ENTER para chutarlo e intenta marcar un gol»** con un icono de balón y una tecla visual **`ENTER ↵`** destacada en amarillo.
-  - Desaparece al alejarse del balón o justo tras chutarlo (`avisoSuprimido`), y vuelve a mostrarse si Foody se acerca de nuevo a un balón que aún pueda chutar.
-  - No se han tocado la mecánica de disparo, el bonus de `+10` de energía, los controles ni los otros dos niveles.
+- Generada la distribución autónoma en `jugable/JUGAR.html` (bundle IIFE con Three.js `0.170.0`, todos los módulos JS, CSS y favicon SVG integrados, listo para abrir con doble clic mediante `file://` y sin conexión) y documentada su verificación en `ESTADO.md`.
+- El proyecto original (`index.html`, `css/`, `js/`, `assets/`, `package.json`) permanece intacto.
 
 ## Decisiones tomadas
+- **Empaquetado temporal fuera del proyecto (`/tmp`)**: Se instaló `three@0.170.0` en `/tmp/three-pkg` y se empaquetó con el `esbuild` existente sin alterar `package.json`, `bun.lock` ni `node_modules` del proyecto original.
+- **Sin fuentes externas en `JUGAR.html`**: Se retiraron los enlaces a Google Fonts para garantizar cero peticiones de red y cero retrasos al abrir sin conexión; el navegador usa las pilas del sistema configuradas en el CSS.
 - **Indicación situada sobre la barra inferior (`.aviso-balon`)**: Colocada en `bottom: 62px` (`82px` en móvil) con `pointer-events: none` para no tapar a Foody ni interferir con el HUD superior o los avisos de gol/vida.
 - **Supresión tras el disparo por balón (`avisoSuprimido`)**: Oculta el aviso al chutar inmediatamente y lo reactiva en cuanto Foody se aleja del balón chutado (`distanciaChute + 0.35`) o el balón sale de rango y vuelve a acercarse a uno que no esté dentro de la portería.
 - **Disparo con `ENTER` solo en Nivel 1 (`onChutar`)**: Reutiliza `js/controles.js` sin alterar `WASD`/Flechas ni `Space`, y solo se activa durante `'jugando'` en `'deporte'` para no interferir con la introducción narrativa ni con los otros niveles.
@@ -64,7 +83,7 @@
 - **Salto exclusivo del nivel 3 (`Espacio`)**: Aprovecha la devolución de llamada ya existente en `js/controles.js` sin modificar ese archivo ni alterar los niveles 1 y 2.
 
 ## Errores conocidos
-- Ninguno detectado tras las pruebas de compilación, sintaxis y linter.
+- Ninguno detectado tras las pruebas estáticas, la carga real por `file://` en Chromium headless, compilación, sintaxis y linter.
 
 ## Siguiente paso
-- Probar en **Día del Deporte**: acercarse a un balón para comprobar que aparece el aviso **«¡Hay un balón! Pulsa ENTER para chutarlo e intenta marcar un gol»** con la tecla visual **`ENTER ↵`** sin tapar a Foody, alejarse para ver que desaparece, pulsar **ENTER** para comprobar que desaparece al chutar, y volver a acercarse al balón (fuera de la portería) para confirmar que vuelve a mostrarse; verificar también que en los niveles 2 y 3 nunca aparece.
+- Hacer doble clic sobre `jugable/JUGAR.html` sin conexión a Internet en tu ordenador (Windows/macOS) y probar una partida completa de los tres niveles: introducción narrativa, llegada del autobús, disparo con `ENTER` + gol con aplausos y bonus de `+10`, transición al nivel 2 manteniendo la energía final, puente tibetano/lago en el nivel 3, ciclo día/noche y audio (música y efectos).
