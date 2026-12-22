@@ -29,6 +29,326 @@ export function crearTexturaSombraContacto() {
   return tex;
 }
 
+function crearTexturaBrilloRadial(colorCentro, colorMedio, colorBorde = 'rgba(0,0,0,0)') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+  grad.addColorStop(0, colorCentro);
+  grad.addColorStop(0.35, colorMedio);
+  grad.addColorStop(1, colorBorde);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function construirFarola(x, z, rotY, texturaHalo, texturaSueloLuz) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, 0, z);
+  grupo.rotation.y = rotY;
+
+  const matMetalBase = new THREE.MeshStandardMaterial({
+    color: 0x1e293b,
+    roughness: 0.65,
+    metalness: 0.52,
+  });
+  const matPoste = new THREE.MeshStandardMaterial({
+    color: 0x334155,
+    roughness: 0.38,
+    metalness: 0.72,
+  });
+  const matBombilla = new THREE.MeshStandardMaterial({
+    color: 0xfff3cf,
+    emissive: 0xffc663,
+    emissiveIntensity: 0,
+    roughness: 0.2,
+    metalness: 0.05,
+  });
+
+  // Base octogonal y cuello
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.36, 8), matMetalBase);
+  base.position.y = 0.18;
+  base.castShadow = true;
+  base.receiveShadow = true;
+
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.22, 8), matMetalBase);
+  collar.position.y = 0.47;
+
+  // Poste alto
+  const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.095, 3.35, 10), matPoste);
+  poste.position.y = 2.24;
+  poste.castShadow = true;
+
+  // Brazo orientado hacia el interior del campo/patio (+Z local)
+  const soporte = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.78), matPoste);
+  soporte.position.set(0, 3.86, 0.32);
+  soporte.castShadow = true;
+
+  const tirante = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.58), matMetalBase);
+  tirante.position.set(0, 3.68, 0.2);
+  tirante.rotation.x = -0.6;
+
+  // Caperuza y globo luminoso
+  const caperuza = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.2, 8), matMetalBase);
+  caperuza.position.set(0, 3.84, 0.66);
+
+  const globo = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), matBombilla);
+  globo.position.set(0, 3.62, 0.66);
+
+  // Halo suave aditivo alrededor de la bombilla
+  const matHalo = new THREE.SpriteMaterial({
+    map: texturaHalo,
+    color: 0xffd17a,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const halo = new THREE.Sprite(matHalo);
+  halo.position.set(0, 3.62, 0.66);
+  halo.scale.set(2.9, 2.9, 1);
+
+  // Charco de luz cálida en el suelo frente a la farola
+  const matCharco = new THREE.MeshBasicMaterial({
+    map: texturaSueloLuz,
+    color: 0xffcf78,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+  });
+  const charco = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 7.6), matCharco);
+  charco.rotation.x = -Math.PI / 2;
+  charco.position.set(0, 0.032, 1.35);
+
+  grupo.add(base, collar, poste, soporte, tirante, caperuza, globo, halo, charco);
+
+  // Posición mundial del punto de luz para las PointLight compartidas
+  const offsetLuz = new THREE.Vector3(0, 3.55, 0.9).applyAxisAngle(
+    new THREE.Vector3(0, 1, 0),
+    rotY
+  );
+  return {
+    grupo,
+    matBombilla,
+    matHalo,
+    matCharco,
+    posLuz: new THREE.Vector3(x + offsetLuz.x, offsetLuz.y, z + offsetLuz.z),
+  };
+}
+
+function construirBrasero(x, z, texturaHalo, texturaSueloLuz) {
+  const grupo = new THREE.Group();
+  grupo.position.set(x, 0, z);
+
+  const matPiedra = new THREE.MeshStandardMaterial({
+    color: 0x4b6349,
+    roughness: 0.92,
+    metalness: 0.02,
+    flatShading: true,
+  });
+  const matHierro = new THREE.MeshStandardMaterial({
+    color: 0x26292e,
+    roughness: 0.48,
+    metalness: 0.72,
+  });
+  const matBrasa = new THREE.MeshStandardMaterial({
+    color: 0x3a1c12,
+    emissive: 0xff4500,
+    emissiveIntensity: 0.08,
+    roughness: 0.85,
+  });
+
+  // Base circular de piedra musgosa
+  const basePiedra = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.78, 0.18, 8), matPiedra);
+  basePiedra.position.y = 0.09;
+  basePiedra.castShadow = true;
+  basePiedra.receiveShadow = true;
+  grupo.add(basePiedra);
+
+  // Tres patas de hierro forjado
+  for (let i = 0; i < 3; i++) {
+    const ang = (i * Math.PI * 2) / 3 + 0.35;
+    const pata = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.74, 6), matHierro);
+    pata.position.set(Math.cos(ang) * 0.36, 0.44, Math.sin(ang) * 0.36);
+    pata.rotation.z = Math.cos(ang) * 0.28;
+    pata.rotation.x = -Math.sin(ang) * 0.28;
+    pata.castShadow = true;
+    grupo.add(pata);
+  }
+
+  // Cuenco acampanado de hierro con LatheGeometry
+  const perfilCuenco = [
+    new THREE.Vector2(0.0, 0.56),
+    new THREE.Vector2(0.28, 0.58),
+    new THREE.Vector2(0.48, 0.72),
+    new THREE.Vector2(0.56, 0.92),
+    new THREE.Vector2(0.62, 0.96),
+    new THREE.Vector2(0.52, 0.96),
+    new THREE.Vector2(0.44, 0.78),
+    new THREE.Vector2(0.0, 0.66),
+  ];
+  const cuenco = new THREE.Mesh(new THREE.LatheGeometry(perfilCuenco, 12), matHierro);
+  cuenco.castShadow = true;
+  cuenco.receiveShadow = true;
+  grupo.add(cuenco);
+
+  // Carbón y brasas incandescentes en el interior
+  for (const [bx, by, bz, br] of [
+    [0, 0.78, 0, 0.24],
+    [-0.18, 0.79, 0.14, 0.17],
+    [0.2, 0.78, -0.1, 0.18],
+    [-0.12, 0.81, -0.18, 0.16],
+    [0.14, 0.8, 0.18, 0.15],
+  ]) {
+    const brasa = new THREE.Mesh(new THREE.DodecahedronGeometry(br, 0), matBrasa);
+    brasa.position.set(bx, by, bz);
+    brasa.scale.set(1.2, 0.65, 1.1);
+    grupo.add(brasa);
+  }
+
+  // Llamas animadas en tres capas
+  const grupoLlamas = new THREE.Group();
+  grupoLlamas.position.y = 0.84;
+
+  const matLlamaExt = new THREE.MeshBasicMaterial({
+    color: 0xff5a1f,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const matLlamaMed = new THREE.MeshBasicMaterial({
+    color: 0xffa624,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const matLlamaInt = new THREE.MeshBasicMaterial({
+    color: 0xfff08a,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+
+  const llamaExt = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.05, 8), matLlamaExt);
+  llamaExt.position.y = 0.5;
+  const llamaMed = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.78, 7), matLlamaMed);
+  llamaMed.position.set(0.03, 0.38, 0.02);
+  const llamaInt = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.48, 6), matLlamaInt);
+  llamaInt.position.set(-0.02, 0.24, -0.02);
+
+  grupoLlamas.add(llamaExt, llamaMed, llamaInt);
+  grupoLlamas.scale.setScalar(0.01);
+  grupo.add(grupoLlamas);
+
+  // Halo cálido flotante sobre el fuego
+  const matHalo = new THREE.SpriteMaterial({
+    map: texturaHalo,
+    color: 0xff8c3a,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const halo = new THREE.Sprite(matHalo);
+  halo.position.y = 1.25;
+  halo.scale.set(3.2, 3.2, 1);
+  grupo.add(halo);
+
+  // Resplandor cálido en el suelo alrededor del brasero
+  const matCharco = new THREE.MeshBasicMaterial({
+    map: texturaSueloLuz,
+    color: 0xff8838,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+  });
+  const charco = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2), matCharco);
+  charco.rotation.x = -Math.PI / 2;
+  charco.position.y = 0.032;
+  grupo.add(charco);
+
+  return {
+    grupo,
+    matBrasa,
+    grupoLlamas,
+    matLlamaExt,
+    matLlamaMed,
+    matLlamaInt,
+    halo,
+    matHalo,
+    matCharco,
+    fase: (x * 0.73 + z * 0.41),
+    posLuz: new THREE.Vector3(x, 1.85, z),
+  };
+}
+
+function construirLuciernagas(cantidad, texturaGlow) {
+  const posiciones = new Float32Array(cantidad * 3);
+  const colores = new Float32Array(cantidad * 3);
+  const datos = [];
+
+  for (let i = 0; i < cantidad; i++) {
+    const baseX = (Math.random() - 0.5) * 40;
+    const baseZ = (Math.random() - 0.5) * 29 - 1.2;
+    const baseY = 0.65 + Math.random() * 2.9;
+
+    posiciones[i * 3] = baseX;
+    posiciones[i * 3 + 1] = baseY;
+    posiciones[i * 3 + 2] = baseZ;
+
+    colores[i * 3] = 0.9;
+    colores[i * 3 + 1] = 1.0;
+    colores[i * 3 + 2] = 0.4;
+
+    datos.push({
+      baseX,
+      baseY,
+      baseZ,
+      ampX: 0.65 + Math.random() * 1.4,
+      ampY: 0.28 + Math.random() * 0.55,
+      ampZ: 0.65 + Math.random() * 1.3,
+      vel: 0.55 + Math.random() * 0.9,
+      velParpadeo: 1.8 + Math.random() * 2.8,
+      fase: Math.random() * Math.PI * 2,
+      tinteCalido: Math.random() > 0.45,
+    });
+  }
+
+  const geometria = new THREE.BufferGeometry();
+  const attrPos = new THREE.BufferAttribute(posiciones, 3);
+  const attrCol = new THREE.BufferAttribute(colores, 3);
+  geometria.setAttribute('position', attrPos);
+  geometria.setAttribute('color', attrCol);
+
+  const material = new THREE.PointsMaterial({
+    size: 16,
+    sizeAttenuation: false,
+    map: texturaGlow,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+
+  const puntos = new THREE.Points(geometria, material);
+  puntos.frustumCulled = false;
+
+  return { puntos, material, attrPos, attrCol, datos };
+}
+
 function crearTexturaCesped(maxAnisotropia) {
   const canvas = document.createElement('canvas');
   canvas.width = 2048;
@@ -1425,6 +1745,47 @@ export function crearEscena(contenedor) {
   luzContra.position.set(-16, 12, -18);
   scene.add(luzContra);
 
+  // 4 PointLight compartidas entre niveles para iluminar de noche desde farolas/braseros sin recargar shaders
+  const lucesNocturnas = [];
+  for (let i = 0; i < 4; i++) {
+    const luz = new THREE.PointLight(0xffc970, 0, 32, 1.15);
+    luz.visible = false;
+    scene.add(luz);
+    lucesNocturnas.push(luz);
+  }
+
+  // Texturas radiales procedurales para brillos de sol, farolas, braseros y luciérnagas
+  const texturaHaloLuz = crearTexturaBrilloRadial(
+    'rgba(255, 250, 220, 0.95)',
+    'rgba(255, 210, 120, 0.42)'
+  );
+  const texturaCharcoLuz = crearTexturaBrilloRadial(
+    'rgba(255, 232, 165, 0.58)',
+    'rgba(255, 185, 85, 0.18)'
+  );
+  const texturaLuciernaga = crearTexturaBrilloRadial(
+    'rgba(255, 255, 200, 1.0)',
+    'rgba(210, 255, 95, 0.65)'
+  );
+
+  // Astro solar visible en el horizonte (se mueve y cambia de color a lo largo del ciclo)
+  const astroSolGrupo = new THREE.Group();
+  const matSol = new THREE.MeshBasicMaterial({ color: 0xffe484, fog: false });
+  const esferaSol = new THREE.Mesh(new THREE.SphereGeometry(2.15, 20, 16), matSol);
+  const matHaloSol = new THREE.SpriteMaterial({
+    map: texturaHaloLuz,
+    color: 0xffd26a,
+    transparent: true,
+    opacity: 0.78,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+  });
+  const haloSol = new THREE.Sprite(matHaloSol);
+  haloSol.scale.set(10.5, 10.5, 1);
+  astroSolGrupo.add(esferaSol, haloSol);
+  scene.add(astroSolGrupo);
+
   // Contenedores por escenario (Nivel 1: Deporte | Nivel 2: Colegio | Nivel 3: Excursión)
   const grupoDeporte = new THREE.Group();
   const grupoColegio = new THREE.Group();
@@ -1468,6 +1829,22 @@ export function crearEscena(contenedor) {
   scene.add(puerta.grupo);
 
   construirEntornoEstadio(grupoDeporte, colisionadoresDeporte);
+
+  // Farolas del estadio (Día del Deporte)
+  const coordsFarolas = [
+    [-15.5, -13.3, 0],
+    [-5.2, -13.3, 0],
+    [5.2, -13.3, 0],
+    [15.5, -13.3, 0],
+    [-14.5, 13.3, Math.PI],
+    [14.5, 13.3, Math.PI],
+  ];
+  const farolasDeporte = [];
+  for (const [fx, fz, rot] of coordsFarolas) {
+    const farola = construirFarola(fx, fz, rot, texturaHaloLuz, texturaCharcoLuz);
+    grupoDeporte.add(farola.grupo);
+    farolasDeporte.push(farola);
+  }
 
   // Pelotas sobre el césped
   const texturaBalon = crearTexturaBalon();
@@ -1520,6 +1897,14 @@ export function crearEscena(contenedor) {
   grupoColegio.add(construirCanasta(CONFIG.escenario.mitadAncho, colisionadoresColegio));
   construirEntornoColegio(grupoColegio, grupoDecoradoColegio, colisionadoresColegio);
 
+  // Farolas del patio escolar (Día de Colegio)
+  const farolasColegio = [];
+  for (const [fx, fz, rot] of coordsFarolas) {
+    const farola = construirFarola(fx, fz, rot, texturaHaloLuz, texturaCharcoLuz);
+    grupoColegio.add(farola.grupo);
+    farolasColegio.push(farola);
+  }
+
   const matBaloncesto = new THREE.MeshStandardMaterial({
     map: crearTexturaBaloncesto(),
     roughness: 0.55,
@@ -1563,6 +1948,28 @@ export function crearEscena(contenedor) {
 
   const colisionadoresExcursion = [];
   construirDecoradoExcursion(grupoExcursion, grupoDecoradoExcursion, colisionadoresExcursion);
+
+  // Braseros de montaña y luciérnagas (se encienden/aparecen de noche en Día de Excursión)
+  const coordsBraseros = [
+    [-15.5, -13.1],
+    [-7.7, -13.1],
+    [7.8, -13.1],
+    [15.6, -13.1],
+    [-11.2, 13.3],
+    [11.2, 13.3],
+  ];
+  const braserosExcursion = [];
+  for (const [bx, bz] of coordsBraseros) {
+    const brasero = construirBrasero(bx, bz, texturaHaloLuz, texturaCharcoLuz);
+    grupoExcursion.add(brasero.grupo);
+    braserosExcursion.push(brasero);
+  }
+
+  const luciernagas = construirLuciernagas(
+    CONFIG.cicloDiaNoche.cantidadLuciernagas,
+    texturaLuciernaga
+  );
+  grupoExcursion.add(luciernagas.puntos);
 
   const matPiedraMusgosa = new THREE.MeshStandardMaterial({
     map: crearTexturaPiedraMusgosa(),
@@ -1640,11 +2047,243 @@ export function crearEscena(contenedor) {
   let colisionadoresActivos = colisionadoresDeporte;
   let pelotasActivas = pelotasDeporte;
   let plataformasActivas = [];
+  let escenarioActual = 'deporte';
+
+  // Estado y paletas preasignadas del ciclo día/noche (cero GC por fotograma)
+  let faseCiclo = CONFIG.cicloDiaNoche.faseInicial;
+  let tiempoCiclo = 0;
+
+  const _cCieloTmp = new THREE.Color();
+  const _cNieblaTmp = new THREE.Color();
+  const _cSolTmp = new THREE.Color();
+  const _cHemiCieloTmp = new THREE.Color();
+  const _cHemiSueloTmp = new THREE.Color();
+
+  const PALETA_CIELO = {
+    deporte: {
+      dia: new THREE.Color(0xbfe8fb),
+      nieblaDia: new THREE.Color(0xdff2d8),
+      hemiSueloDia: new THREE.Color(0x73b034),
+    },
+    colegio: {
+      dia: new THREE.Color(0xc7ecfc),
+      nieblaDia: new THREE.Color(0xe8f4ee),
+      hemiSueloDia: new THREE.Color(0x88b058),
+    },
+    excursion: {
+      dia: new THREE.Color(0xa8dec0),
+      nieblaDia: new THREE.Color(0xbde6c5),
+      hemiSueloDia: new THREE.Color(0x3f8f3b),
+    },
+  };
+  const C_CIELO_ALBA = new THREE.Color(0xffbfa3);
+  const C_CIELO_ATARDECER = new THREE.Color(0xf78c52);
+  const C_CIELO_NOCHE = new THREE.Color(0x0c1933);
+  const C_NIEBLA_ATARDECER = new THREE.Color(0xe8a57a);
+  const C_NIEBLA_NOCHE = new THREE.Color(0x112240);
+
+  const C_SOL_ALBA = new THREE.Color(0xffb584);
+  const C_SOL_DIA = new THREE.Color(0xfff7dc);
+  const C_SOL_ATARDECER = new THREE.Color(0xff8438);
+  const C_LUNA = new THREE.Color(0x8fb4f5);
+
+  const C_HEMI_CIELO_DIA = new THREE.Color(0xe0f2fe);
+  const C_HEMI_CIELO_ATARDECER = new THREE.Color(0xffc196);
+  const C_HEMI_CIELO_NOCHE = new THREE.Color(0x284373);
+  const C_HEMI_SUELO_NOCHE = new THREE.Color(0x13222e);
+
+  const C_LUZ_FAROLA = new THREE.Color(0xffcb70);
+  const C_LUZ_BRASERO = new THREE.Color(0xff8b3d);
+
+  function smoothstep(a, b, x) {
+    const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  function configurarLucesNocturnasEscenario() {
+    if (escenarioActual === 'excursion') {
+      const indices = [0, 3, 4, 5];
+      indices.forEach((idxBras, i) => {
+        const b = braserosExcursion[idxBras];
+        lucesNocturnas[i].position.copy(b.posLuz);
+        lucesNocturnas[i].color.copy(C_LUZ_BRASERO);
+      });
+    } else {
+      const lista = escenarioActual === 'colegio' ? farolasColegio : farolasDeporte;
+      const indices = [0, 3, 4, 5];
+      indices.forEach((idxFar, i) => {
+        const f = lista[idxFar];
+        lucesNocturnas[i].position.copy(f.posLuz);
+        lucesNocturnas[i].color.copy(C_LUZ_FAROLA);
+      });
+    }
+  }
+
+  function aplicarCicloDiaNoche() {
+    const f = faseCiclo; // 0 = amanecer, 0.25 = mediodía, 0.5 = atardecer, 0.75 = noche
+    const paleta = PALETA_CIELO[escenarioActual] || PALETA_CIELO.deporte;
+
+    // Elevación del sol en su órbita: >0 de día, <0 de noche
+    const anguloSol = f * Math.PI * 2;
+    const elevacion = Math.sin(anguloSol); // 1 en mediodía (0.25), -1 en medianoche (0.75)
+    const cosAng = Math.cos(anguloSol);
+
+    // Pesos de transición suaves
+    const pesoDia = smoothstep(-0.08, 0.32, elevacion);
+    const pesoNoche = 1 - smoothstep(-0.22, 0.14, elevacion);
+    const pesoAtardecer = Math.exp(-Math.pow((f - 0.5) / 0.085, 2));
+    const pesoAlba = Math.exp(-Math.pow((f < 0.5 ? f : f - 1.0) / 0.085, 2));
+
+    // Cielo y niebla
+    _cCieloTmp.copy(C_CIELO_NOCHE).lerp(paleta.dia, pesoDia);
+    _cCieloTmp.lerp(C_CIELO_ALBA, pesoAlba * 0.72);
+    _cCieloTmp.lerp(C_CIELO_ATARDECER, pesoAtardecer * 0.78);
+    scene.background.copy(_cCieloTmp);
+
+    _cNieblaTmp.copy(C_NIEBLA_NOCHE).lerp(paleta.nieblaDia, pesoDia);
+    _cNieblaTmp.lerp(C_CIELO_ALBA, pesoAlba * 0.55);
+    _cNieblaTmp.lerp(C_NIEBLA_ATARDECER, pesoAtardecer * 0.68);
+    scene.fog.color.copy(_cNieblaTmp);
+
+    // Movimiento del sol (de día) y transición a luz lunar (de noche)
+    const { radioSol, alturaMaxSol } = CONFIG.cicloDiaNoche;
+    const solX = cosAng * radioSol;
+    const solY = elevacion * alturaMaxSol;
+    const solZ = -18 + (1 - Math.abs(cosAng)) * 8;
+
+    astroSolGrupo.position.set(solX * 0.95, solY * 0.78 + 1.5, -24);
+    astroSolGrupo.visible = elevacion > -0.18;
+
+    _cSolTmp.copy(C_SOL_DIA);
+    _cSolTmp.lerp(C_SOL_ALBA, pesoAlba * 0.85);
+    _cSolTmp.lerp(C_SOL_ATARDECER, pesoAtardecer * 0.92);
+    matSol.color.copy(_cSolTmp);
+    matHaloSol.color.copy(_cSolTmp);
+    matHaloSol.opacity = THREE.MathUtils.clamp(smoothstep(-0.18, 0.12, elevacion) * 0.85, 0, 0.85);
+
+    if (elevacion >= -0.04) {
+      luzSol.position.set(solX, Math.max(5.5, solY), solZ + 22);
+      luzSol.color.copy(_cSolTmp);
+      luzSol.intensity = 0.55 + pesoDia * 1.15;
+    } else {
+      // Luna fría y suave para mantener legibles las siluetas y el escenario de noche
+      luzSol.position.set(-cosAng * 20, 22, 16);
+      luzSol.color.copy(C_LUNA);
+      luzSol.intensity = 0.52;
+    }
+
+    // Luz hemisférica, contraluz y reflejos de entorno
+    _cHemiCieloTmp.copy(C_HEMI_CIELO_NOCHE).lerp(C_HEMI_CIELO_DIA, pesoDia);
+    _cHemiCieloTmp.lerp(C_HEMI_CIELO_ATARDECER, Math.max(pesoAlba, pesoAtardecer) * 0.6);
+    _cHemiSueloTmp.copy(C_HEMI_SUELO_NOCHE).lerp(paleta.hemiSueloDia, pesoDia);
+    hemi.color.copy(_cHemiCieloTmp);
+    hemi.groundColor.copy(_cHemiSueloTmp);
+    hemi.intensity = 0.34 + pesoDia * 0.56;
+
+    luzContra.intensity = 0.18 + pesoDia * 0.3;
+    scene.environmentIntensity = 0.24 + pesoDia * 0.76;
+
+    // Intensidad nocturna suave para farolas, braseros y luciérnagas
+    const factorNoche = smoothstep(-0.08, 0.52, pesoNoche);
+    const lucesEncendidas = factorNoche > 0.02;
+
+    for (let i = 0; i < lucesNocturnas.length; i++) {
+      const luz = lucesNocturnas[i];
+      luz.visible = lucesEncendidas;
+      if (lucesEncendidas) {
+        const parpadeo =
+          escenarioActual === 'excursion'
+            ? 0.88 + Math.sin(tiempoCiclo * 9.5 + i * 2.1) * 0.12
+            : 1.0;
+        const baseInt = escenarioActual === 'excursion' ? 8.2 : 7.2;
+        luz.intensity = factorNoche * baseInt * parpadeo;
+      }
+    }
+
+    // Farolas de Día del Deporte y Día de Colegio
+    const farolasActivas =
+      escenarioActual === 'colegio'
+        ? farolasColegio
+        : escenarioActual === 'deporte'
+          ? farolasDeporte
+          : null;
+    if (farolasActivas) {
+      for (const farola of farolasActivas) {
+        farola.matBombilla.emissiveIntensity = factorNoche * 2.4;
+        farola.matHalo.opacity = factorNoche * 0.82;
+        farola.matCharco.opacity = factorNoche * 0.52;
+      }
+    }
+
+    // Braseros y luciérnagas de Día de Excursión
+    if (escenarioActual === 'excursion') {
+      for (const b of braserosExcursion) {
+        const onda =
+          Math.sin(tiempoCiclo * 10.5 + b.fase) * 0.12 +
+          Math.sin(tiempoCiclo * 17.3 + b.fase * 1.9) * 0.06;
+        const flick = 1 + onda;
+
+        b.matBrasa.emissiveIntensity = 0.08 + factorNoche * (1.85 * flick);
+        b.matHalo.opacity = factorNoche * 0.82 * (0.9 + onda * 0.6);
+        b.halo.scale.set(3.2 * flick, 3.2 * flick, 1);
+        b.matCharco.opacity = factorNoche * 0.56 * flick;
+
+        if (factorNoche > 0.02) {
+          b.grupoLlamas.visible = true;
+          b.grupoLlamas.scale.set(
+            factorNoche * (0.92 + onda * 0.5),
+            factorNoche * (0.96 + onda * 1.2),
+            factorNoche * (0.92 + onda * 0.5)
+          );
+          b.matLlamaExt.opacity = factorNoche * 0.78;
+          b.matLlamaMed.opacity = factorNoche * 0.88;
+          b.matLlamaInt.opacity = factorNoche * 0.96;
+        } else {
+          b.grupoLlamas.visible = false;
+        }
+      }
+
+      // Luciérnagas flotando y parpadeando suavemente de noche
+      luciernagas.puntos.visible = factorNoche > 0.02;
+      if (luciernagas.puntos.visible) {
+        luciernagas.material.opacity = factorNoche * 0.95;
+        const posArr = luciernagas.attrPos.array;
+        const colArr = luciernagas.attrCol.array;
+        for (let i = 0; i < luciernagas.datos.length; i++) {
+          const d = luciernagas.datos[i];
+          const t = tiempoCiclo * d.vel + d.fase;
+          posArr[i * 3] = d.baseX + Math.sin(t) * d.ampX;
+          posArr[i * 3 + 1] = d.baseY + Math.sin(t * 1.37 + 0.8) * d.ampY;
+          posArr[i * 3 + 2] = d.baseZ + Math.cos(t * 0.89) * d.ampZ;
+
+          const brillo = 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(tiempoCiclo * d.velParpadeo + d.fase), 1.6);
+          if (d.tinteCalido) {
+            colArr[i * 3] = 1.0 * brillo;
+            colArr[i * 3 + 1] = 0.92 * brillo;
+            colArr[i * 3 + 2] = 0.38 * brillo;
+          } else {
+            colArr[i * 3] = 0.74 * brillo;
+            colArr[i * 3 + 1] = 1.0 * brillo;
+            colArr[i * 3 + 2] = 0.42 * brillo;
+          }
+        }
+        luciernagas.attrPos.needsUpdate = true;
+        luciernagas.attrCol.needsUpdate = true;
+      }
+    }
+  }
+
+  function actualizarCicloDiaNoche(dt) {
+    tiempoCiclo += dt;
+    faseCiclo = (faseCiclo + dt / CONFIG.cicloDiaNoche.duracionCiclo) % 1;
+    aplicarCicloDiaNoche();
+  }
 
   function establecerEscenario(tipo) {
     const esColegio = tipo === 'colegio';
     const esExcursion = tipo === 'excursion';
     const esDeporte = !esColegio && !esExcursion;
+    escenarioActual = esExcursion ? 'excursion' : esColegio ? 'colegio' : 'deporte';
     grupoDeporte.visible = esDeporte;
     grupoColegio.visible = esColegio;
     grupoDecoradoColegio.visible = esColegio;
@@ -1663,17 +2302,12 @@ export function crearEscena(contenedor) {
         : pelotasDeporte;
     plataformasActivas = esExcursion ? plataformasExcursion : [];
 
-    if (esExcursion) {
-      scene.background.setHex(0xa8dec0);
-      scene.fog.color.setHex(0xbde6c5);
-    } else if (esColegio) {
-      scene.background.setHex(0xc7ecfc);
-      scene.fog.color.setHex(0xe8f4ee);
-    } else {
-      scene.background.setHex(0xbfe8fb);
-      scene.fog.color.setHex(0xdff2d8);
-    }
+    configurarLucesNocturnasEscenario();
+    aplicarCicloDiaNoche();
   }
+
+  configurarLucesNocturnasEscenario();
+  aplicarCicloDiaNoche();
 
   function obtenerAlturaPlataforma(x, z) {
     let maxY = 0;
@@ -1825,6 +2459,7 @@ export function crearEscena(contenedor) {
     texturaSombra,
     puerta,
     establecerEscenario,
+    actualizarCicloDiaNoche,
     obtenerAlturaPlataforma,
     obtenerAlturaSuelo,
     actualizarTamano,

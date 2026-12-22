@@ -34,6 +34,14 @@ export const CONFIG = {
     suavizado: 7.5,
   },
 
+  cicloDiaNoche: {
+    duracionCiclo: 48, // Segundos para un ciclo completo día -> atardecer -> noche -> amanecer
+    faseInicial: 0.22, // Empieza de día (cerca del mediodía)
+    radioSol: 34,
+    alturaMaxSol: 30,
+    cantidadLuciernagas: 42,
+  },
+
   jugador: {
     vidaInicial: 50,
     vidaMaxima: 100,

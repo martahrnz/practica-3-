@@ -7,8 +7,10 @@ import { crearControles } from './controles.js';
 import { crearInterfaz } from './interfaz.js';
 import { Sonido } from './sonido.js';
 import { crearMusicaFondo } from './musica.js';
+import { crearIntro } from './intro.js';
 
 const contenedor = document.getElementById('juego-contenedor');
+const hudElemento = document.getElementById('hud');
 const fallbackWebgl = document.getElementById('fallback-webgl');
 
 let escena;
@@ -28,9 +30,11 @@ renderer.domElement.addEventListener('webglcontextlost', (e) => {
 const jugador = crearJugador(scene, texturaSombra);
 const sistemaAlimentos = crearSistemaAlimentos(scene, texturaSombra);
 const musicaFondo = crearMusicaFondo();
+const intro = crearIntro();
 
-let estadoPartida = 'jugando'; // 'jugando' | 'victoria' | 'derrota'
+let estadoPartida = 'intro'; // 'intro' | 'jugando' | 'victoria' | 'derrota'
 let nivelActualId = 'deporte';
+let introMostrada = false;
 
 const nombresAlimento = {
   agua: 'Botella de agua',
@@ -71,6 +75,8 @@ function iniciarNivel(nivelId) {
   const nivelConfig = CONFIG.niveles[nivelActualId];
 
   estadoPartida = 'jugando';
+  hudElemento?.classList.remove('oculto');
+  jugador.modelo.raiz.visible = true;
   escena.establecerEscenario(nivelConfig.escenario);
   interfaz.configurarNivel(nivelConfig);
   jugador.reiniciar();
@@ -91,7 +97,41 @@ function iniciarNivel(nivelId) {
   camera.lookAt(jugador.estado.posicion.x, 0, jugador.estado.posicion.z);
 }
 
-iniciarNivel('deporte');
+function iniciarConIntroduccion() {
+  if (introMostrada) {
+    iniciarNivel('deporte');
+    return;
+  }
+
+  nivelActualId = 'deporte';
+  estadoPartida = 'intro';
+  escena.establecerEscenario(CONFIG.niveles.deporte.escenario);
+  interfaz.configurarNivel(CONFIG.niveles.deporte);
+  jugador.reiniciar();
+  // Foody aparece en la posición inicial del primer nivel al terminar la explicación
+  jugador.modelo.raiz.visible = false;
+  sistemaAlimentos.reiniciar('deporte');
+  controles.limpiar();
+  escena.actualizarPuerta(false, 10);
+  interfaz.ocultarFinal();
+  interfaz.actualizarVida(jugador.estado.vida, jugador.estado.vidaMaxima);
+  interfaz.actualizarObjetivos(sistemaAlimentos.recolectados, false);
+  hudElemento?.classList.add('oculto');
+
+  camera.position.set(
+    CONFIG.jugador.inicioX + CONFIG.camara.offsetX,
+    CONFIG.camara.offsetY,
+    CONFIG.jugador.inicioZ + CONFIG.camara.offsetZ
+  );
+  camera.lookAt(CONFIG.jugador.inicioX, 0, CONFIG.jugador.inicioZ);
+
+  intro.mostrar(() => {
+    introMostrada = true;
+    iniciarNivel('deporte');
+  });
+}
+
+iniciarConIntroduccion();
 
 window.addEventListener('resize', () => {
   escena.actualizarTamano();
@@ -130,6 +170,9 @@ function comprobarDerrota() {
 
 function pasoJuego(dt) {
   interfaz.actualizar(dt);
+  if (estadoPartida !== 'intro') {
+    escena.actualizarCicloDiaNoche(dt);
+  }
 
   const puertaDesbloqueada = sistemaAlimentos.tieneTodosLosObjetivos();
   escena.actualizarPuerta(puertaDesbloqueada, dt);
