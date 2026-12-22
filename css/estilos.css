@@ -207,54 +207,53 @@ body {
 }
 
 .item-icono {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  display: inline-block;
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-.icono-agua {
-  background: #38bdf8;
+.icono-alimento-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
+  transition: transform 160ms ease, opacity 160ms ease;
 }
 
-.icono-pollo {
-  background: #d97706;
+.item-objetivo.completo .icono-alimento-svg {
+  transform: scale(1.04);
 }
 
-.icono-refresco {
-  background: #ef4444;
+.icono-check-ok {
+  position: absolute;
+  top: -3px;
+  right: -6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #4ade80;
+  border: 1.5px solid #052e16;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 160ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.icono-pan {
-  background: #eab308;
+.icono-check-ok svg {
+  width: 11px;
+  height: 11px;
+  display: block;
 }
 
-.icono-yogur {
-  background: #f472b6;
-}
-
-.icono-legumbre {
-  background: #b45309;
-}
-
-.icono-zanahoria {
-  background: #f97316;
-}
-
-.icono-manzana {
-  background: #dc2626;
-}
-
-.icono-galletas {
-  background: #d99b52;
-}
-
-.icono-bocadillo {
-  background: #d97706;
-}
-
-.icono-platano {
-  background: #facc15;
+.item-objetivo.completo .icono-check-ok {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .item-nombre {
@@ -420,397 +419,313 @@ body {
   display: none;
 }
 
-/* === Introducción narrativa y Nutribuddy === */
+/* === Bocadillos en escena (Foody y Nutribuddy 3D) === */
 .capa-intro {
   position: fixed;
   inset: 0;
   z-index: 40;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: radial-gradient(circle at 50% 45%, rgba(15, 38, 25, 0.32) 0%, rgba(7, 18, 12, 0.66) 100%);
-  backdrop-filter: blur(3px);
+  pointer-events: none;
 }
 
 .capa-intro.oculto {
   display: none;
 }
 
-.intro-historia-tarjeta {
-  width: 100%;
-  max-width: 720px;
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 28px;
-  align-items: center;
-  padding: 30px 32px;
-  border-radius: 24px;
+.bocadillo-escena {
+  pointer-events: auto;
+  position: fixed;
+  width: min(360px, calc(100vw - 32px));
+  padding: 16px 20px;
+  border-radius: 20px;
   background: #fffdf7;
   color: #0f172a;
-  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.42), 0 0 0 3px rgba(34, 197, 94, 0.35);
-  animation: intro-entrar 200ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.intro-historia-visual {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 20px;
-  padding: 12px;
-  background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%);
-}
-
-.intro-personaje-svg {
-  width: 170px;
-  height: 170px;
-  display: block;
-}
-
-.intro-historia-contenido {
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34), 0 0 0 3px #2563eb;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  animation: bocadillo-entrar 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.intro-kicker {
+.bocadillo-escena.habla-nutribuddy {
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34), 0 0 0 3px #16a34a;
+}
+
+.bocadillo-cabecera {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.84rem;
-  font-weight: 700;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bocadillo-nombre {
+  font-family: "Outfit", sans-serif;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #1d4ed8;
+}
+
+.bocadillo-escena.habla-nutribuddy .bocadillo-nombre {
   color: #15803d;
 }
 
-.intro-paso-num {
+.bocadillo-paso {
   font-family: "JetBrains Mono", monospace;
   font-variant-numeric: tabular-nums;
-  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748b;
 }
 
-.intro-titulo {
-  font-family: "Outfit", sans-serif;
-  font-size: 1.78rem;
-  font-weight: 800;
-  line-height: 1.16;
-  color: #0f172a;
-  text-wrap: balance;
+.bocadillo-mensaje {
+  font-size: 0.95rem;
+  line-height: 1.48;
+  font-weight: 600;
+  color: #1e293b;
 }
 
-.intro-texto {
-  font-size: 1rem;
-  line-height: 1.55;
-  color: #334155;
-}
-
-.intro-energia-caja {
-  margin-top: 4px;
-  padding: 12px 16px;
-  border-radius: 14px;
+.bocadillo-energia {
+  padding: 9px 12px;
+  border-radius: 12px;
   background: #f1f5f9;
 }
 
-.intro-energia-cabecera {
+.bocadillo-energia-cabecera {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  color: #1e293b;
-  margin-bottom: 8px;
+  color: #334155;
+  margin-bottom: 6px;
 }
 
-.intro-energia-valor {
+.bocadillo-energia-cabecera strong {
   font-family: "JetBrains Mono", monospace;
   font-variant-numeric: tabular-nums;
   color: #b45309;
 }
 
-.intro-energia-pista {
+.bocadillo-energia-pista {
   width: 100%;
-  height: 14px;
-  border-radius: 7px;
+  height: 11px;
+  border-radius: 6px;
   background: #cbd5e1;
   overflow: hidden;
 }
 
-.intro-energia-relleno {
+.bocadillo-energia-relleno {
   width: 50%;
   height: 100%;
-  border-radius: 7px;
+  border-radius: 6px;
   background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%);
   transform-origin: left center;
   animation: intro-barra-carga 450ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.intro-energia-nota {
-  margin-top: 8px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #475569;
+.bocadillo-destacado {
+  padding: 8px 12px;
+  border-radius: 11px;
+  font-size: 0.88rem;
+  font-weight: 700;
 }
 
-/* Escena guía de Nutribuddy con bocadillo */
-.intro-guia-escena {
-  width: 100%;
-  max-width: 780px;
-  display: flex;
-  align-items: flex-end;
-  gap: 22px;
-  animation: intro-entrar 200ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.intro-guia-mascota {
-  flex: 0 0 210px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.38));
-}
-
-.nutribuddy-svg {
-  width: 210px;
-  height: 220px;
-  display: block;
-  animation: nb-flotar 2.8s ease-in-out infinite;
-}
-
-.nb-brazo-saludo {
-  transform-origin: 159px 124px;
-  animation: nb-saludar 1.8s ease-in-out infinite;
-}
-
-.intro-bocadillo {
-  position: relative;
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 26px 30px;
-  border-radius: 24px;
-  background: #fffdf7;
-  color: #0f172a;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38), 0 0 0 3px #22c55e;
-}
-
-.intro-bocadillo::before {
-  content: "";
-  position: absolute;
-  left: -15px;
-  bottom: 44px;
-  width: 28px;
-  height: 28px;
-  background: #fffdf7;
-  border-left: 3px solid #22c55e;
-  border-bottom: 3px solid #22c55e;
-  transform: rotate(45deg);
-  border-bottom-left-radius: 4px;
-}
-
-.bocadillo-titulo {
-  font-size: 1.56rem;
-}
-
-.bocadillo-texto {
-  font-size: 1.02rem;
-  line-height: 1.55;
-}
-
-.intro-regla-nota {
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: #f1f5f9;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #334155;
-}
-
-.intro-regla-destacado {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 16px;
-  border-radius: 14px;
+.bocadillo-destacado.verde {
   background: #dcfce7;
   color: #14532d;
-  font-size: 0.95rem;
-  font-weight: 700;
 }
 
-.intro-regla-destacado.exito {
-  background: #fef3c7;
-  color: #78350f;
-}
-
-.destacado-num {
+.bocadillo-secuencia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  background: #fef2f2;
+  color: #dc2626;
   font-family: "JetBrains Mono", monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 1.25rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  white-space: nowrap;
 }
 
-.intro-secuencia {
+.bocadillo-secuencia strong {
+  color: #7f1d1d;
+  margin-right: 2px;
+}
+
+.bocadillo-controles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: #f1f5f9;
+}
+
+.bocadillo-control-fila {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: #fef2f2;
-  color: #7f1d1d;
-}
-
-.secuencia-paso {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  font-size: 0.84rem;
-}
-
-.secuencia-paso span {
-  font-family: "JetBrains Mono", monospace;
-  font-variant-numeric: tabular-nums;
-  font-size: 1.08rem;
-  font-weight: 700;
-  color: #dc2626;
-}
-
-.secuencia-sep {
-  font-weight: 700;
-  color: #b91c1c;
-}
-
-.intro-controles {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: #f1f5f9;
-}
-
-.intro-control-fila {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.intro-control-label {
-  font-size: 0.95rem;
+  font-size: 0.86rem;
   font-weight: 700;
   color: #0f172a;
 }
 
-.intro-teclas {
+.bocadillo-teclas {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-wrap: wrap;
 }
 
-.intro-teclas kbd {
+.bocadillo-teclas kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 34px;
-  height: 34px;
-  padding: 0 8px;
-  border-radius: 8px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 6px;
   background: #ffffff;
   color: #0f172a;
   border: 1px solid #cbd5e1;
-  box-shadow: 0 3px 0 #94a3b8;
+  box-shadow: 0 2px 0 #94a3b8;
   font-family: "JetBrains Mono", monospace;
-  font-size: 0.86rem;
+  font-size: 0.76rem;
   font-weight: 700;
 }
 
-.intro-teclas .tecla-larga {
-  min-width: 112px;
+.bocadillo-teclas .tecla-larga {
+  min-width: 82px;
 }
 
-.intro-o {
-  font-size: 0.85rem;
-  font-weight: 600;
+.bocadillo-o {
+  font-size: 0.78rem;
   color: #475569;
-  margin: 0 2px;
+  margin: 0 1px;
 }
 
-.intro-acciones {
+.bocadillo-acciones {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 8px;
+  gap: 10px;
+  margin-top: 2px;
 }
 
-.intro-btn-primario,
-.intro-btn-secundario {
-  pointer-events: auto;
+.bocadillo-btn-pri,
+.bocadillo-btn-sec {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 10px 22px;
-  border-radius: 12px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 10px;
   font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 0.96rem;
+  font-size: 0.88rem;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
   transition: transform 120ms ease, background-color 140ms ease;
 }
 
-.intro-btn-primario {
+.bocadillo-btn-pri {
   border: 0;
   background: #16a34a;
   color: #ffffff;
-  box-shadow: 0 4px 0 #15803d;
+  box-shadow: 0 3px 0 #15803d;
 }
 
-.intro-btn-primario:hover {
+.bocadillo-btn-pri:hover {
   background: #22c55e;
 }
 
-.intro-btn-primario.boton-empezar {
+.bocadillo-btn-pri.final {
   background: #ea580c;
-  box-shadow: 0 4px 0 #c2410c;
+  box-shadow: 0 3px 0 #c2410c;
 }
 
-.intro-btn-primario.boton-empezar:hover {
+.bocadillo-btn-pri.final:hover {
   background: #f97316;
 }
 
-.intro-btn-secundario {
+.bocadillo-btn-sec {
   border: 1.5px solid #cbd5e1;
   background: #ffffff;
   color: #334155;
 }
 
-.intro-btn-secundario:hover {
+.bocadillo-btn-sec:hover {
   background: #f1f5f9;
 }
 
-.intro-btn-primario:active,
-.intro-btn-secundario:active {
-  transform: translateY(2px);
-}
-
-.intro-btn-primario:focus-visible,
-.intro-btn-secundario:focus-visible {
-  outline: 3px solid #0ea5e9;
+.bocadillo-btn-pri:focus-visible,
+.bocadillo-btn-sec:focus-visible {
+  outline: 2px solid #0ea5e9;
   outline-offset: 2px;
 }
 
-@keyframes intro-entrar {
+.bocadillo-cola {
+  position: absolute;
+  bottom: -11px;
+  left: 40px;
+  width: 20px;
+  height: 20px;
+  background: #fffdf7;
+  border-right: 3px solid #2563eb;
+  border-bottom: 3px solid #2563eb;
+  transform: rotate(45deg);
+}
+
+.bocadillo-escena.habla-nutribuddy .bocadillo-cola {
+  border-right-color: #16a34a;
+  border-bottom-color: #16a34a;
+}
+
+.bocadillo-escena.cola-arriba .bocadillo-cola {
+  bottom: auto;
+  top: -11px;
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 3px solid #2563eb;
+  border-top: 3px solid #2563eb;
+}
+
+.bocadillo-escena.habla-nutribuddy.cola-arriba .bocadillo-cola {
+  border-left-color: #16a34a;
+  border-top-color: #16a34a;
+}
+
+/* Etiqueta limpia de llegada en autobús */
+.aviso-autobus {
+  position: fixed;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  padding: 10px 20px;
+  border-radius: 12px;
+  background: rgba(13, 21, 32, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+  font-family: "Outfit", sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+}
+
+.aviso-autobus.oculto {
+  display: none;
+}
+
+@keyframes bocadillo-entrar {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.98);
+    transform: translateY(6px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -827,32 +742,9 @@ body {
   }
 }
 
-@keyframes nb-flotar {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-7px);
-  }
-}
-
-@keyframes nb-saludar {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(-10deg);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .intro-historia-tarjeta,
-  .intro-guia-escena,
-  .intro-energia-relleno,
-  .nutribuddy-svg,
-  .nb-brazo-saludo {
+  .bocadillo-escena,
+  .bocadillo-energia-relleno {
     animation: none;
   }
 }
@@ -872,6 +764,11 @@ body {
     gap: 6px;
   }
 
+  .item-icono {
+    width: 28px;
+    height: 28px;
+  }
+
   .controles-barra {
     font-size: 0.75rem;
     padding: 7px 12px;
@@ -879,59 +776,12 @@ body {
     justify-content: center;
   }
 
-  .capa-intro {
-    padding: 14px;
-    align-items: center;
+  .bocadillo-escena {
+    padding: 14px 16px;
   }
 
-  .intro-historia-tarjeta {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    padding: 20px;
-    max-height: calc(100vh - 28px);
-    overflow-y: auto;
-  }
-
-  .intro-historia-visual {
-    padding: 8px;
-  }
-
-  .intro-personaje-svg {
-    width: 120px;
-    height: 120px;
-  }
-
-  .intro-guia-escena {
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    max-height: calc(100vh - 28px);
-    overflow-y: auto;
-  }
-
-  .intro-guia-mascota {
-    flex: 0 0 auto;
-  }
-
-  .nutribuddy-svg {
-    width: 132px;
-    height: 138px;
-  }
-
-  .intro-bocadillo {
-    width: 100%;
-    padding: 20px;
-  }
-
-  .intro-bocadillo::before {
-    left: 50%;
-    bottom: auto;
-    top: -13px;
-    margin-left: -12px;
-    width: 24px;
-    height: 24px;
-    border-left: 3px solid #22c55e;
-    border-top: 3px solid #22c55e;
-    border-bottom: 0;
+  .aviso-autobus {
+    font-size: 0.88rem;
+    padding: 8px 14px;
   }
 }

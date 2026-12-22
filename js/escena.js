@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CONFIG } from './config.js';
+import { construirEntornoMontana } from './montana_excursion.js';
 
 export function detectarSoftwareWebGL() {
   const canvas = document.createElement('canvas');
@@ -1931,23 +1932,22 @@ export function crearEscena(contenedor) {
     pelotasColegio.push({ grupo: grupoBalon, esfera, radio: radioBalon });
   }
 
-  // --- Escenario 3: Día de Excursión (montaña en tonos verdes) ---
-  const texturaSueloMontana = crearTexturaSueloMontana(maxAnisotropia);
-  const sueloMontana = new THREE.Mesh(
-    new THREE.PlaneGeometry(CONFIG.escenario.anchoCampo + 3.2, CONFIG.escenario.largoCampo + 2.4),
-    new THREE.MeshStandardMaterial({
-      map: texturaSueloMontana,
-      roughness: 0.92,
-      metalness: 0.01,
-    })
-  );
-  sueloMontana.rotation.x = -Math.PI / 2;
-  sueloMontana.position.y = 0;
-  sueloMontana.receiveShadow = true;
-  grupoExcursion.add(sueloMontana);
-
+  // --- Escenario 3: Día de Excursión (montaña con lago alpino, cascada y puente tibetano) ---
   const colisionadoresExcursion = [];
-  construirDecoradoExcursion(grupoExcursion, grupoDecoradoExcursion, colisionadoresExcursion);
+  const grupoPlataformasExcursion = new THREE.Group();
+  grupoPlataformasExcursion.visible = false;
+  scene.add(grupoPlataformasExcursion);
+
+  const plataformasExcursion = [];
+  const entornoMontana = construirEntornoMontana(
+    grupoExcursion,
+    grupoDecoradoExcursion,
+    grupoPlataformasExcursion,
+    colisionadoresExcursion,
+    plataformasExcursion,
+    maxAnisotropia,
+    construirNube
+  );
 
   // Braseros de montaña y luciérnagas (se encienden/aparecen de noche en Día de Excursión)
   const coordsBraseros = [
@@ -1978,6 +1978,8 @@ export function crearEscena(contenedor) {
   });
   const pelotasExcursion = [];
   for (const pos of CONFIG.escenario.pelotas) {
+    // Mantiene despejados el lago alpino y el puente tibetano
+    if (Math.abs(pos.z) < 3.6) continue;
     const grupoPiedra = new THREE.Group();
     grupoPiedra.position.set(pos.x, 0, pos.z);
 
@@ -1995,53 +1997,6 @@ export function crearEscena(contenedor) {
     grupoPiedra.add(esfera, sombra);
     grupoExcursion.add(grupoPiedra);
     pelotasExcursion.push({ grupo: grupoPiedra, esfera, radio: radioBalon });
-  }
-
-  // --- Plataformas del Nivel 3: Día de Excursión (sobre el patio de colegio) ---
-  const grupoPlataformasExcursion = new THREE.Group();
-  grupoPlataformasExcursion.visible = false;
-  scene.add(grupoPlataformasExcursion);
-
-  const plataformasExcursion = [];
-  const matBasePlat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.72 });
-  const matBordePlat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
-
-  for (const def of CONFIG.niveles.excursion.plataformas) {
-    const grupoPlat = new THREE.Group();
-    grupoPlat.position.set(def.x, 0, def.z);
-
-    const cuerpo = new THREE.Mesh(
-      new THREE.BoxGeometry(def.ancho - 0.14, def.altura - 0.12, def.prof - 0.14),
-      matBasePlat
-    );
-    cuerpo.position.y = (def.altura - 0.12) / 2;
-    cuerpo.castShadow = true;
-    cuerpo.receiveShadow = true;
-
-    const cubierta = new THREE.Mesh(
-      new THREE.BoxGeometry(def.ancho, 0.14, def.prof),
-      new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.48 })
-    );
-    cubierta.position.y = def.altura - 0.07;
-    cubierta.castShadow = true;
-    cubierta.receiveShadow = true;
-
-    const ribete = new THREE.Mesh(
-      new THREE.BoxGeometry(def.ancho + 0.04, 0.04, def.prof + 0.04),
-      matBordePlat
-    );
-    ribete.position.y = def.altura - 0.14;
-
-    grupoPlat.add(cuerpo, cubierta, ribete);
-    grupoPlataformasExcursion.add(grupoPlat);
-
-    plataformasExcursion.push({
-      minX: def.x - def.ancho / 2,
-      maxX: def.x + def.ancho / 2,
-      minZ: def.z - def.prof / 2,
-      maxZ: def.z + def.prof / 2,
-      altura: def.altura,
-    });
   }
 
   let colisionadoresActivos = colisionadoresDeporte;
@@ -2451,6 +2406,21 @@ export function crearEscena(contenedor) {
     }
   }
 
+  function actualizarExcursion(dt) {
+    if (escenarioActual === 'excursion') {
+      entornoMontana.actualizar(dt);
+    }
+  }
+
+  function estaEnLago(x, z, y) {
+    if (escenarioActual !== 'excursion') return false;
+    const { zMin, zMax } = CONFIG.niveles.excursion.lago;
+    if (z <= zMin || z >= zMax) return false;
+    if (y > 0.12) return false;
+    // Si está sobre el puente tibetano, una piedra de paso o una isla rocosa, está a salvo
+    return obtenerAlturaPlataforma(x, z) === 0;
+  }
+
   return {
     renderer,
     scene,
@@ -2460,6 +2430,8 @@ export function crearEscena(contenedor) {
     puerta,
     establecerEscenario,
     actualizarCicloDiaNoche,
+    actualizarExcursion,
+    estaEnLago,
     obtenerAlturaPlataforma,
     obtenerAlturaSuelo,
     actualizarTamano,

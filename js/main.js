@@ -8,9 +8,12 @@ import { crearInterfaz } from './interfaz.js';
 import { Sonido } from './sonido.js';
 import { crearMusicaFondo } from './musica.js';
 import { crearIntro } from './intro.js';
+import { crearNutribuddy3D } from './nutribuddy3d.js';
+import { crearSistemaAutobus } from './autobus.js';
 
 const contenedor = document.getElementById('juego-contenedor');
 const hudElemento = document.getElementById('hud');
+const avisoAutobus = document.getElementById('aviso-autobus');
 const fallbackWebgl = document.getElementById('fallback-webgl');
 
 let escena;
@@ -30,11 +33,14 @@ renderer.domElement.addEventListener('webglcontextlost', (e) => {
 const jugador = crearJugador(scene, texturaSombra);
 const sistemaAlimentos = crearSistemaAlimentos(scene, texturaSombra);
 const musicaFondo = crearMusicaFondo();
-const intro = crearIntro();
+const nutribuddy = crearNutribuddy3D(scene, texturaSombra);
+const autobus = crearSistemaAutobus(scene, texturaSombra);
+const intro = crearIntro(camera, jugador, nutribuddy);
 
-let estadoPartida = 'intro'; // 'intro' | 'jugando' | 'victoria' | 'derrota'
+let estadoPartida = 'intro'; // 'intro' | 'bus' | 'jugando' | 'victoria' | 'derrota'
 let nivelActualId = 'deporte';
 let introMostrada = false;
+const ultimoPuntoSeguro = { x: CONFIG.jugador.inicioX, z: CONFIG.jugador.inicioZ };
 
 const nombresAlimento = {
   agua: 'Botella de agua',
@@ -55,13 +61,13 @@ const nombresAlimento = {
 const interfaz = crearInterfaz(
   () => {
     if (estadoPartida === 'victoria') {
-      iniciarNivel('deporte');
+      iniciarNivel('deporte', true);
     } else {
-      iniciarNivel(nivelActualId);
+      iniciarNivel(nivelActualId, false);
     }
   },
   () => {
-    iniciarNivel(nivelActualId === 'deporte' ? 'colegio' : 'excursion');
+    iniciarNivel(nivelActualId === 'deporte' ? 'colegio' : 'excursion', true);
   }
 );
 const controles = crearControles(() => {
@@ -70,18 +76,28 @@ const controles = crearControles(() => {
   }
 });
 
-function iniciarNivel(nivelId) {
+function mostrarAvisoAutobus(nivelConfig) {
+  if (!avisoAutobus) return;
+  avisoAutobus.textContent = `${nivelConfig.nombre} · Llegada en autobús`;
+  avisoAutobus.classList.remove('oculto');
+}
+
+function ocultarAvisoAutobus() {
+  avisoAutobus?.classList.add('oculto');
+}
+
+function iniciarNivel(nivelId, conAutobus = false) {
   nivelActualId = CONFIG.niveles[nivelId] ? nivelId : 'deporte';
   const nivelConfig = CONFIG.niveles[nivelActualId];
 
-  estadoPartida = 'jugando';
-  hudElemento?.classList.remove('oculto');
-  jugador.modelo.raiz.visible = true;
+  autobus.cancelar();
+  ocultarAvisoAutobus();
+  ultimoPuntoSeguro.x = CONFIG.jugador.inicioX;
+  ultimoPuntoSeguro.z = CONFIG.jugador.inicioZ;
   escena.establecerEscenario(nivelConfig.escenario);
   interfaz.configurarNivel(nivelConfig);
   jugador.reiniciar();
   sistemaAlimentos.reiniciar(nivelActualId);
-  musicaFondo.reproducirNivel(nivelActualId);
   controles.limpiar();
   escena.actualizarPuerta(false, 10);
   interfaz.ocultarFinal();
@@ -90,16 +106,35 @@ function iniciarNivel(nivelId) {
 
   // Recoloca la cámara de forma inmediata en el reinicio o cambio de nivel
   camera.position.set(
-    jugador.estado.posicion.x + CONFIG.camara.offsetX,
+    CONFIG.jugador.inicioX + CONFIG.camara.offsetX,
     CONFIG.camara.offsetY,
-    jugador.estado.posicion.z + CONFIG.camara.offsetZ
+    CONFIG.jugador.inicioZ + CONFIG.camara.offsetZ
   );
-  camera.lookAt(jugador.estado.posicion.x, 0, jugador.estado.posicion.z);
+  camera.lookAt(CONFIG.jugador.inicioX, 0, CONFIG.jugador.inicioZ);
+
+  if (conAutobus) {
+    estadoPartida = 'bus';
+    hudElemento?.classList.add('oculto');
+    mostrarAvisoAutobus(nivelConfig);
+    autobus.iniciarLlegada(nivelActualId, jugador, () => {
+      ocultarAvisoAutobus();
+      hudElemento?.classList.remove('oculto');
+      jugador.modelo.raiz.visible = true;
+      estadoPartida = 'jugando';
+      musicaFondo.reproducirNivel(nivelActualId);
+      controles.limpiar();
+    });
+  } else {
+    estadoPartida = 'jugando';
+    hudElemento?.classList.remove('oculto');
+    jugador.modelo.raiz.visible = true;
+    musicaFondo.reproducirNivel(nivelActualId);
+  }
 }
 
 function iniciarConIntroduccion() {
   if (introMostrada) {
-    iniciarNivel('deporte');
+    iniciarNivel('deporte', true);
     return;
   }
 
@@ -108,8 +143,6 @@ function iniciarConIntroduccion() {
   escena.establecerEscenario(CONFIG.niveles.deporte.escenario);
   interfaz.configurarNivel(CONFIG.niveles.deporte);
   jugador.reiniciar();
-  // Foody aparece en la posición inicial del primer nivel al terminar la explicación
-  jugador.modelo.raiz.visible = false;
   sistemaAlimentos.reiniciar('deporte');
   controles.limpiar();
   escena.actualizarPuerta(false, 10);
@@ -117,6 +150,7 @@ function iniciarConIntroduccion() {
   interfaz.actualizarVida(jugador.estado.vida, jugador.estado.vidaMaxima);
   interfaz.actualizarObjetivos(sistemaAlimentos.recolectados, false);
   hudElemento?.classList.add('oculto');
+  ocultarAvisoAutobus();
 
   camera.position.set(
     CONFIG.jugador.inicioX + CONFIG.camara.offsetX,
@@ -127,7 +161,7 @@ function iniciarConIntroduccion() {
 
   intro.mostrar(() => {
     introMostrada = true;
-    iniciarNivel('deporte');
+    iniciarNivel('deporte', true);
   });
 }
 
@@ -135,6 +169,9 @@ iniciarConIntroduccion();
 
 window.addEventListener('resize', () => {
   escena.actualizarTamano();
+  if (estadoPartida === 'intro') {
+    intro.posicionarBurbuja();
+  }
 });
 
 const _objetivoCamara = new THREE.Vector3();
@@ -170,21 +207,86 @@ function comprobarDerrota() {
 
 function pasoJuego(dt) {
   interfaz.actualizar(dt);
-  if (estadoPartida !== 'intro') {
+  if (estadoPartida !== 'intro' && estadoPartida !== 'bus') {
     escena.actualizarCicloDiaNoche(dt);
   }
 
   const puertaDesbloqueada = sistemaAlimentos.tieneTodosLosObjetivos();
   escena.actualizarPuerta(puertaDesbloqueada, dt);
 
+  if (estadoPartida === 'intro') {
+    intro.actualizar(dt);
+    // Mantiene el encuadre centrado en Foody y Nutribuddy durante la conversación
+    const focoX = 0.2;
+    const focoZ = 5.2;
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, focoX + CONFIG.camara.offsetX, 6, dt);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, CONFIG.camara.offsetY, 6, dt);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, focoZ + CONFIG.camara.offsetZ, 6, dt);
+    _objetivoCamara.set(
+      camera.position.x - CONFIG.camara.offsetX,
+      0,
+      camera.position.z - CONFIG.camara.offsetZ
+    );
+    camera.lookAt(_objetivoCamara);
+    return;
+  }
+
+  if (estadoPartida === 'bus') {
+    if (nivelActualId === 'excursion') {
+      escena.actualizarExcursion(dt);
+    }
+    autobus.actualizar(dt);
+    // Encuadre estable de la parada y llegada del autobús al inicio del nivel
+    const focoX = -0.3;
+    const focoZ = 5.4;
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, focoX + CONFIG.camara.offsetX, 6, dt);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, CONFIG.camara.offsetY, 6, dt);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, focoZ + CONFIG.camara.offsetZ, 6, dt);
+    _objetivoCamara.set(
+      camera.position.x - CONFIG.camara.offsetX,
+      0,
+      camera.position.z - CONFIG.camara.offsetZ
+    );
+    camera.lookAt(_objetivoCamara);
+    return;
+  }
+
   if (estadoPartida === 'jugando') {
     const esExcursion = nivelActualId === 'excursion';
+    if (esExcursion) {
+      escena.actualizarExcursion(dt);
+    }
     jugador.actualizar(
       dt,
       controles.estado,
       escena.resolverColisionesEstaticas,
       esExcursion ? escena.obtenerAlturaSuelo : null
     );
+
+    if (esExcursion) {
+      const posJug = jugador.estado.posicion;
+      // Guarda el último punto seguro en tierra firme (orilla sur o norte)
+      if (jugador.estado.enSuelo && posJug.y <= 0.08 && Math.abs(posJug.z) >= 3.9) {
+        ultimoPuntoSeguro.x = THREE.MathUtils.clamp(posJug.x, -15.5, 15.5);
+        ultimoPuntoSeguro.z = posJug.z > 0 ? Math.max(4.4, posJug.z) : Math.min(-4.4, posJug.z);
+      }
+
+      // Si Foody cae al lago, pierde 20 puntos de energía y reaparece en un punto seguro
+      if (escena.estaEnLago(posJug.x, posJug.z, posJug.y)) {
+        const perdido = jugador.recibirDano(CONFIG.niveles.excursion.danoLago);
+        Sonido.dano();
+        interfaz.mostrarAviso(`¡Caíste al lago! -${perdido} vida`, 'dano');
+        interfaz.actualizarVida(jugador.estado.vida, jugador.estado.vidaMaxima);
+
+        posJug.set(ultimoPuntoSeguro.x, 0, ultimoPuntoSeguro.z);
+        jugador.estado.velocidadY = 0;
+        jugador.estado.enSuelo = true;
+        jugador.estado.tiempoInvulnerableAlimento = 0.85;
+        jugador.modelo.sombra.position.y = 0.02;
+        jugador.modelo.sombra.scale.setScalar(1);
+        comprobarDerrota();
+      }
+    }
 
     sistemaAlimentos.actualizar(
       dt,
